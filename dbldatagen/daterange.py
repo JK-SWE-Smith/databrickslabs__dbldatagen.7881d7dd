@@ -129,7 +129,7 @@ class DateRange(DataRange):
         if isinstance(dt, str):
             effective_dt = cls._datetime_from_string(dt, datetime_format)
         elif dt is None:
-            effective_dt = default_value
+            pass
         else:
             effective_dt = dt
         return effective_dt
