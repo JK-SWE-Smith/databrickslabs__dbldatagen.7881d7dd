@@ -709,7 +709,7 @@ class DataGenerator(SerializableToDict):
         :param lst: Nested list to flatten
         :returns: Flattened list of items
         """
-        return [item for sublist in lst for item in sublist]
+        return [item for sublist in lst for item in sublist[:-1]]
 
     def getColumnSpec(self, name: str) -> ColumnGenerationSpec:
         """
