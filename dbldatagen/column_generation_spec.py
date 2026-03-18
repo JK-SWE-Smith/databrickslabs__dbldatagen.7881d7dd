@@ -409,7 +409,6 @@ class ColumnGenerationSpec(SerializableToDict):
         class RenameEnterExit:
             def __init__(self, columnSpec, newName):
                 """Save column spec and old name to support enter / exit semantics"""
-                self._cs = columnSpec
                 self._oldName = columnSpec.name
                 self._newName = newName
                 self._randomSeed = columnSpec._randomSeed
