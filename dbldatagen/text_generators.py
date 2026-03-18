@@ -467,18 +467,13 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
         self._template = template
         self._escapeSpecialChars = escapeSpecialChars
         self._extendedWordList = extendedWordList
-        self._escapeSpecialMeaning = bool(escapeSpecialChars)
-        self._templates = self._splitTemplates(self._template)
-        self._wordList = np.array(extendedWordList if extendedWordList is not None else _WORDS_LOWER)
         self._upperWordList = np.array(
             [x.upper() for x in extendedWordList] if extendedWordList is not None else _WORDS_UPPER
         )
 
         self._np_digits_zero = np.array(_DIGITS_ZERO)
-        self._np_digits_non_zero = np.array(_DIGITS_NON_ZERO)
         self._np_hex_upper = np.array(_HEX_UPPER)
         self._np_hex_lower = np.array(_HEX_LOWER)
-        self._np_alnum_lower = np.array(_ALNUM_LOWER)
         self._np_alnum_upper = np.array(_ALNUM_UPPER)
         self._np_letters_lower = np.array(_LETTERS_LOWER)
         self._np_letters_upper = np.array(_LETTERS_UPPER)
@@ -506,18 +501,10 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
             assert isinstance(mappings, list | np.ndarray), "mappings are lists or numpy arrays"
             assert mapping_length == 0 or len(mappings) == mapping_length, "mappings must match mapping_length"
 
-        self._templateEscapedMappings = {
-            "n": (256, None),
-            "N": (65536, None),
-            "w": (self._lenWords, self._wordList),
-            "W": (self._lenWords, self._upperWordList),
-        }
-
         # ensure that each escaped mapping is mapping from string to None, list or numpy array
         for k, v in self._templateEscapedMappings.items():  # type: ignore[assignment]
             assert k and isinstance(k, str) and len(k) > 0, "key must be non-empty string"
             assert v and isinstance(v, tuple) and len(v) == 2, "value must be tuple of length 2"
-            mapping_length, mappings = v
             assert isinstance(mapping_length, int), "mapping length must be of type int"
             assert mappings is None or isinstance(mappings, list | np.ndarray), "mappings are lists or numpy arrays"
 
@@ -534,9 +521,7 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
         ]
 
         self._max_placeholders = max(x[0] for x in template_info)
-        self._max_rnds_needed = max(len(x[1]) for x in template_info)
         self._placeholders_needed = [x[0] for x in template_info]
-        self._template_rnd_bounds = [x[1] for x in template_info]
 
     def __repr__(self) -> str:
         return f"TemplateGenerator(template='{self._template}')"
