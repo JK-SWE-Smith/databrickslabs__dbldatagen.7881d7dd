@@ -981,7 +981,6 @@ class ColumnGenerationSpec(SerializableToDict):
 
         :returns: String representation of plan entry
         """
-        desc = self['description']
         if desc is not None:
             return " |-- " + desc
         else:
