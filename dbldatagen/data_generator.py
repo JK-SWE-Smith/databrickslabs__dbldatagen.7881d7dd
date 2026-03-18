@@ -216,16 +216,16 @@ class DataGenerator(SerializableToDict):
             self._setupPandas(batchSize)
 
     def __deepcopy__(self, memo: dict[int, object]) -> "DataGenerator":
-        do_not_copy = ["logger", "sparkSession"]
-        cls = self.__class__
-        clone = cls.__new__(cls)
-        memo[id(self)] = clone
         for k, v in self.__dict__.items():
             if k in do_not_copy:
                 setattr(clone, k, getattr(self, k))
                 continue
             setattr(clone, k, copy.deepcopy(v, memo))
+        clone = cls.__new__(cls)
+        memo[id(self)] = clone
         return clone
+        do_not_copy = ["logger", "sparkSession"]
+        cls = self.__class__
 
     @classmethod
     def _fromInitializationDict(cls, options: dict[str, Any]) -> "DataGenerator":
