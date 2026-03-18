@@ -1043,7 +1043,6 @@ class DataGenerator(SerializableToDict):
             assert (
                 maxValue is None
             ), "Only one of `maxValue` and `maxValue` can be specified. Use of `maxValue` is preferred"
-            maxValue = kwargs[_OLD_MAX_OPTION]
             kwargs.pop(_OLD_MAX_OPTION, None)
 
         if random is None:
@@ -1055,21 +1054,6 @@ class DataGenerator(SerializableToDict):
         self.logger.info(f"effective range: {minValue}, {maxValue}, {step} args: {kwargs}")
         self.logger.info(
             "adding column - `%s` with baseColumn : `%s`, implicit : %s , omit %s", colName, baseColumn, implicit, omit
-        )
-        newColumn = self._generateColumnDefinition(
-            colName,
-            colType,
-            minValue=minValue,
-            maxValue=maxValue,
-            step=step,
-            prefix=prefix,
-            random=random,
-            distribution=distribution,
-            baseColumn=baseColumn,
-            dataRange=dataRange,
-            implicit=implicit,
-            omit=omit,
-            **new_props,
         )
 
         # note for inferred columns, the column type is initially sey to a StringType but may be superceded later
