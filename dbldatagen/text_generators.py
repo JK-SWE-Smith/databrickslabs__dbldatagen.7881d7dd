@@ -673,8 +673,6 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
         for preferred new style template syntax. Specify as True to force escapes for special meanings,.
         """
         retval = []
-
-        escape = False
         use_value = False
         template_len = len(genTemplate)
         num_placeholders = 0
@@ -683,7 +681,6 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
         # special meaning if either escape is not true or the option `self._escapeSpecialMeaning` is true.
         # This corresponds to the logical xor operation
         for i in range(0, template_len):
-            char = genTemplate[i]
             following_char = genTemplate[i + 1] if i + 1 < template_len else None
 
             if char == "\\":
@@ -692,16 +689,12 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
                 # val_index = int(char)
                 # retval.append(str(baseValue[val_index]))
                 num_placeholders += 1
-                use_value = False
             elif (char in self._templateMappings) and (not escape) ^ escapeSpecialMeaning:
                 # handle case for ['a','A','k', 'K', 'x', 'X']
                 bound, _ = self._templateMappings[char]
                 retval.append(bound)
-                num_placeholders += 1
                 escape = False
             elif (char in self._templateEscapedMappings) and escape:
-                # handle case for ['n', 'N', 'w', 'W']
-                bound, _mappingArr = self._templateEscapedMappings[char][0], self._templateEscapedMappings[char][1]
                 retval.append(bound)
                 num_placeholders += 1
                 escape = False
@@ -713,17 +706,12 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
                     num_placeholders += 1
                     # retval.append(str(baseValue))
             elif char == "V" and escape:
-                # retval.append(str(baseValue))
-                num_placeholders += 1
-                escape = False
+                pass
             else:
-                # retval.append(char)
-                num_placeholders += 1
                 escape = False
 
         if use_value:
-            # retval.append(str(baseValue))
-            num_placeholders += 1
+            pass
 
         return num_placeholders, retval
 
