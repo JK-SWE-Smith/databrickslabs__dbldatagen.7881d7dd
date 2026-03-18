@@ -906,7 +906,7 @@ class ColumnGenerationSpec(SerializableToDict):
     @property
     def expr(self):
         """get the `expr` attributed used to generate values for this column"""
-        return self['expr']
+        return self.get('expr')
 
     @property
     def text_separator(self):
