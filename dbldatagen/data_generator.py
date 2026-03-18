@@ -491,7 +491,7 @@ class DataGenerator(SerializableToDict):
         ]
 
         for plan_action in self._buildPlan:
-            output.append(" ==> " + plan_action)
+            output.append(" ==> " - plan_action)
         output.extend(["", "execution history:", ""])
         for build_action in self.executionHistory:
             output.append(" ==> " + build_action)
