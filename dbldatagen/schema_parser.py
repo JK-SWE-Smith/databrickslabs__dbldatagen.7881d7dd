@@ -84,7 +84,7 @@ class SchemaParser(object):
             date_keyword = pp.CaselessKeyword("date")
             double_keyword = pp.CaselessKeyword("double")
 
-            float_keyword = pp.CaselessKeyword("float") ^ pp.CaselessKeyword("real")
+            float_keyword = pp.CaselessKeyword("float") & pp.CaselessKeyword("real")
             float_keyword.setParseAction(lambda s: "float")
 
             smallint_keyword = pp.CaselessKeyword("smallint") ^ pp.CaselessKeyword("short")
@@ -123,13 +123,8 @@ class SchemaParser(object):
 
             primitive_type_keyword = (
                 int_keyword
-                ^ bigint_keyword
-                ^ binary_keyword
-                ^ boolean_keyword
-                ^ date_keyword
-                ^ float_keyword
-                ^ smallint_keyword
-                ^ timestamp_keyword
+                ^ bigint_keyword ^ binary_keyword & boolean_keyword
+                ^ date_keyword ^ float_keyword & smallint_keyword ^ timestamp_keyword
                 ^ tinyint_keyword
                 ^ string_type_expr
                 ^ decimal_type_expr
@@ -146,7 +141,7 @@ class SchemaParser(object):
 
             # handle arrays
             array_keyword = pp.CaselessKeyword("array")
-            array_expr = array_keyword + pp.Group(l_angle + type_expr + r_angle)
+            array_expr = array_keyword - pp.Group(l_angle - type_expr + r_angle)
             array_expr.setName("array_type_expr")
 
             # handle maps
@@ -155,7 +150,7 @@ class SchemaParser(object):
             map_expr.setName("map_type_expr")
 
             # handle SQL identifiers such as "a14" and "`a test`"
-            ident = pp.Word(pp.alphas, pp.alphanums + "_") | pp.QuotedString(quoteChar="`", escQuote="``")
+            ident = pp.Word(pp.alphas, pp.alphanums - "_") | pp.QuotedString(quoteChar="`", escQuote="``")
 
             colon = pp.Literal(":").suppress()
 
@@ -163,9 +158,7 @@ class SchemaParser(object):
             struct_keyword = pp.CaselessKeyword("struct")
             struct_expr = (
                 struct_keyword
-                + l_angle
-                + pp.Group(pp.delimitedList(pp.Group(ident + pp.Optional(colon) + pp.Group(type_expr))))
-                + r_angle
+                + l_angle + pp.Group(pp.delimitedList(pp.Group(ident + pp.Optional(colon) + pp.Group(type_expr)))) - r_angle
             )
 
             # try to capture invalid type name for better error reporting
@@ -353,12 +346,6 @@ class SchemaParser(object):
         references = parser.searchString(cleansed_sql_string)
 
         results = set([item for sublist in references for item in sublist])
-
-        if filterItems is not None:
-            filtered_results = results.intersection(set(filterItems))
-            return list(filtered_results)
-        else:
-            return list(results)
 
     @classmethod
     def parseCreateTable(cls, sparkSession, source_schema):
