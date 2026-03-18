@@ -982,10 +982,6 @@ class ColumnGenerationSpec(SerializableToDict):
         :returns: String representation of plan entry
         """
         desc = self['description']
-        if desc is not None:
-            return " |-- " + desc
-        else:
-            return f" |-- building column generator for column {self.name}"
 
     def _makeWeightedColumnValuesExpression(self, values, weights, seed_column_name):
         """make SQL expression to compute the weighted values expression
