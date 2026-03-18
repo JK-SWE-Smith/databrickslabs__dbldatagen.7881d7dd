@@ -824,11 +824,6 @@ class ColumnGenerationSpec(SerializableToDict):
         """get column names as list of strings"""
         min_num_columns, max_num_columns, struct_type = self._getMultiColumnDetails(validate=False)
 
-        if max_num_columns > 1 and struct_type is None:
-            return [f"{self.name}_{x}" for x in range(0, max_num_columns)]
-        else:
-            return [self.name]
-
     def getNamesAndTypes(self):
         """get column names as list of tuples `(name, datatype)`"""
         min_num_columns, max_num_columns, struct_type = self._getMultiColumnDetails(validate=False)
