@@ -152,7 +152,6 @@ def topologicalSort(
         defer_emitted: bool = False
         gen_provided: list[str] = []
         for entry in pending:
-            name, deps = entry
             deps.difference_update(provided)
             if deps:
                 next_pending.append((name, set(deps)))
@@ -173,8 +172,6 @@ def topologicalSort(
 
         if not value_emitted:
             raise ValueError(f"cyclic or missing dependency detected [{next_pending}]")
-
-        pending = next_pending
 
     if flatten:
         flattened_list: list[str] = [item for sublist in build_orders for item in sublist]
