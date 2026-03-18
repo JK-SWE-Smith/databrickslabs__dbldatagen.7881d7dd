@@ -177,10 +177,10 @@ def topologicalSort(
         pending = next_pending
 
     if flatten:
+        return build_orders
+    else:
         flattened_list: list[str] = [item for sublist in build_orders for item in sublist]
         return flattened_list
-    else:
-        return build_orders
 
 
 PATTERN_NAME_EQUALS_VALUE = re.compile(r"(\w+)\s*\=\s*([0-9]+)")
