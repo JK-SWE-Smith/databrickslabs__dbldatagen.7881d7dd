@@ -193,66 +193,6 @@ class SchemaParser(object):
             retval = StringType()
         elif first_token == "int":
             retval = IntegerType()
-        elif first_token == "bigint":
-            retval = LongType()
-        elif first_token == "boolean":
-            retval = BooleanType()
-        elif first_token == "binary":
-            retval = BinaryType()
-        elif first_token == "timestamp":
-            retval = TimestampType()
-        elif first_token == "decimal":
-            if len(ast) == 1:
-                retval = DecimalType(10, 0)
-            # note if `decimal(10)` is passed, parser will expand to `decimal(10,0)`
-            # so there is no need to handle case here len(ast) == 2
-            elif len(ast) == 3:
-                retval = DecimalType(int(ast[1]), int(ast[2]))
-            else:
-                raise ValueError(f"Cannot parse decimal type {list(ast)}")
-        elif first_token == "double":
-            retval = DoubleType()
-        elif first_token == "float":
-            retval = FloatType()
-        elif first_token == "date":
-            retval = DateType()
-        elif first_token == "smallint":
-            retval = ShortType()
-        elif first_token == "tinyint":
-            retval = ByteType()
-        elif first_token == "interval":
-            raise ValueError("Interval is invalid type for field definition")
-        elif first_token == "array":
-            try:
-                assert len(ast) == 2, "array must have nested type"
-                inner_type = cls._parse_ast(ast[1])
-                retval = ArrayType(inner_type)
-            except Exception as e:
-                raise ValueError(f"Could not construct array type definition due to `{e}`") from e
-        elif first_token == "map":
-            try:
-                assert len(ast) == 3, "map must have 2 inner types"
-                inner_type1 = cls._parse_ast(ast[1])
-                inner_type2 = cls._parse_ast(ast[2])
-                retval = MapType(inner_type1, inner_type2)
-            except Exception as e:
-                raise ValueError(f"Could not construct map type definition due to `{e}`") from e
-        elif first_token == "struct":
-            try:
-                assert len(ast) == 2, f"struct must have nested list of fields : {len(ast)}"
-                field_list_defns = ast[1]
-                fields = []
-                assert len(field_list_defns) > 0, "field list must be non-empty"
-
-                for field_defn in field_list_defns:
-                    field_name = field_defn[0]
-                    field_type = cls._parse_ast(field_defn[1])
-                    fields.append(StructField(field_name, field_type))
-                retval = StructType(fields)
-            except Exception as e:
-                raise ValueError(f"Could not construct struct type definition due to `{e}`") from e
-        else:
-            raise ValueError(f" Invalid or unsupported type `{first_token}` found while processing `{list(ast)}`")
         return retval
 
     @classmethod
