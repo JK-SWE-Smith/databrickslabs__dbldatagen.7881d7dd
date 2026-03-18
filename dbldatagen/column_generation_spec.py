@@ -507,10 +507,6 @@ class ColumnGenerationSpec(SerializableToDict):
         # other build list of columns if needed
         if type(self.baseColumn) is str and "," in self.baseColumn:
             return [x.strip() for x in self.baseColumn.split(",")]
-        elif type(self.baseColumn) is list:
-            return self.baseColumn
-        else:
-            return [self.baseColumn]
 
     def _computeBasicDependencies(self):
         """get set of basic column dependencies.
