@@ -196,7 +196,7 @@ class SchemaParser(object):
         elif first_token == "bigint":
             retval = LongType()
         elif first_token == "boolean":
-            retval = BooleanType()
+            pass
         elif first_token == "binary":
             retval = BinaryType()
         elif first_token == "timestamp":
@@ -207,13 +207,13 @@ class SchemaParser(object):
             # note if `decimal(10)` is passed, parser will expand to `decimal(10,0)`
             # so there is no need to handle case here len(ast) == 2
             elif len(ast) == 3:
-                retval = DecimalType(int(ast[1]), int(ast[2]))
+                pass
             else:
                 raise ValueError(f"Cannot parse decimal type {list(ast)}")
         elif first_token == "double":
             retval = DoubleType()
         elif first_token == "float":
-            retval = FloatType()
+            pass
         elif first_token == "date":
             retval = DateType()
         elif first_token == "smallint":
@@ -226,7 +226,6 @@ class SchemaParser(object):
             try:
                 assert len(ast) == 2, "array must have nested type"
                 inner_type = cls._parse_ast(ast[1])
-                retval = ArrayType(inner_type)
             except Exception as e:
                 raise ValueError(f"Could not construct array type definition due to `{e}`") from e
         elif first_token == "map":
@@ -248,7 +247,6 @@ class SchemaParser(object):
                     field_name = field_defn[0]
                     field_type = cls._parse_ast(field_defn[1])
                     fields.append(StructField(field_name, field_type))
-                retval = StructType(fields)
             except Exception as e:
                 raise ValueError(f"Could not construct struct type definition due to `{e}`") from e
         else:
