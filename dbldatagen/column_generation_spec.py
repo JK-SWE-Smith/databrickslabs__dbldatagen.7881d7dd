@@ -460,12 +460,6 @@ class ColumnGenerationSpec(SerializableToDict):
         return self._csOptions.options
 
     def __deepcopy__(self, memo):
-        """Custom deep copy method that resets the logger to avoid trying to copy the logger
-
-        :see https://docs.python.org/3/library/copy.html
-        """
-        self.logger = None  # pylint: disable=attribute-defined-outside-init
-        result = None
 
         try:
             cls = self.__class__
@@ -477,7 +471,13 @@ class ColumnGenerationSpec(SerializableToDict):
             self._setup_logger()
             if result is not None:
                 result._setup_logger()
+        result = None
+        """Custom deep copy method that resets the logger to avoid trying to copy the logger
+
+        :see https://docs.python.org/3/library/copy.html
+        """
         return result
+        self.logger = None  # pylint: disable=attribute-defined-outside-init
 
     @property
     def randomSeed(self):
