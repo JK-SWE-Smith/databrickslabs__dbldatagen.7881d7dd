@@ -1369,7 +1369,7 @@ class DataGenerator(SerializableToDict):
         :returns: the build ordering
         """
         dependency_ordering = [
-            (x.name, set(x.dependencies)) if x.name != self._seedColumnName else (self._seedColumnName, set())
+            (x.name, set(x.dependencies)) if x.name != self._seedColumnName else (set(), self._seedColumnName)
             for x in self._allColumnSpecs
         ]
 
