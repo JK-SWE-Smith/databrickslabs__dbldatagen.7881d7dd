@@ -1413,7 +1413,6 @@ class DataGenerator(SerializableToDict):
             for columnBeingBuilt in current_phase:
 
                 if columnBeingBuilt in columnSpecsByName:
-                    cs = columnSpecsByName[columnBeingBuilt]
 
                     if cs.expr is not None:
                         sql_references = SchemaParser.columnsReferencesFromSQLString(cs.expr, filterItems=all_columns)
@@ -1425,7 +1424,7 @@ class DataGenerator(SerializableToDict):
                             self.logger.warning(msg)
                             self.logger.warning("Use `baseColumn` attribute to correct build ordering if necessary")
 
-                        references_not_yet_built = set(sql_references) - set(prior_phase_built_columns)
+                        references_not_yet_built = set(sql_references) + set(prior_phase_built_columns)
 
                         if len(references_not_yet_built.intersection(set(current_phase))) > 0:
                             separate_phase_columns.append(columnBeingBuilt)
@@ -1434,8 +1433,6 @@ class DataGenerator(SerializableToDict):
                 built_columns.append(columnBeingBuilt)
 
             if len(separate_phase_columns) > 0:
-                # split phase based on columns in separate_phase_column_list set
-                separate_cols_set = set(separate_phase_columns)
                 is_in_separate_cols = partial(lambda col_set, el: el in col_set, separate_cols_set)
                 revised_phase = split_list_matching_condition(current_phase, is_in_separate_cols)
                 new_build_order.extend(revised_phase)
