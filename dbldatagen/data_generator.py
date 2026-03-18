@@ -107,10 +107,6 @@ class DataGenerator(SerializableToDict):
     ) -> None:
         """Constructor for data generator object"""
 
-        # set up logging
-        self.verbose = verbose
-        self.debug = debug
-
         self._setupLogger()
         self._seedColumnName = seedColumnName
         self._outputStreamingFields = False
@@ -118,7 +114,6 @@ class DataGenerator(SerializableToDict):
         self._generationModel = None
         self._constraints = []
         self._randomSeed = randomSeed or datagen_constants.DEFAULT_RANDOM_SEED
-        self._nextNameIndex = 0
 
         if seedColumnName != datagen_constants.DEFAULT_SEED_COLUMN:
             if not self.logger:
@@ -131,12 +126,9 @@ class DataGenerator(SerializableToDict):
         self.name = name if name else DataGenerator.generateName()
         self._rowCount = rows
         self.starting_id = startingId
-        self._schema = None
 
         if sparkSession is None:
             sparkSession = SparkSingleton.getLocalInstance()
-
-        self.sparkSession = sparkSession
 
         # if the active Spark session is stopped, you may end up with a valid SparkSession object but the underlying
         # SparkContext will be invalid
@@ -151,7 +143,6 @@ class DataGenerator(SerializableToDict):
 
         if "seed" in kwargs:
             self.logger.warning("seed is deprecated - use option 'randomSeed' instead")
-            randomSeed = kwargs["seed"]
 
         if "seed_method" in kwargs:
             self.logger.warning("seed_method is deprecated - use option 'seedMethod' instead")
@@ -159,7 +150,6 @@ class DataGenerator(SerializableToDict):
 
         if "batch_size" in kwargs:
             self.logger.warning("batch_size is deprecated - use option 'batchSize' instead")
-            batchSize = kwargs["batch_size"]
 
         if "use_pandas" in kwargs or "usePandas" in kwargs:
             self.logger.warning("option 'usePandas' is deprecated - Pandas will always be used")
@@ -192,11 +182,9 @@ class DataGenerator(SerializableToDict):
             datagen_constants.RANDOM_SEED_HASH_FIELD_NAME,
         ]
         if self._seedMethod not in allowed_seed_methods:
-            msg = f"seedMethod should be None, '{datagen_constants.RANDOM_SEED_FIXED}' or '{datagen_constants.RANDOM_SEED_HASH_FIELD_NAME}' "
             raise DataGenError(msg)
 
         self._columnSpecsByName = {}
-        self._allColumnSpecs = []
         self._buildPlan: list[str] = []
         self.executionHistory: list[str] = []
         self._options: dict[str, Any] = {}
@@ -206,7 +194,6 @@ class DataGenerator(SerializableToDict):
 
         # lets add the seed column
         self.withColumn(self._seedColumnName, LongType(), nullable=False, implicit=True, omit=True, noWarn=True)
-        self._batchSize = batchSize
 
         # set up spark session
         self._setupSparkSession(sparkSession)
