@@ -220,11 +220,6 @@ class DataGenerator(SerializableToDict):
         cls = self.__class__
         clone = cls.__new__(cls)
         memo[id(self)] = clone
-        for k, v in self.__dict__.items():
-            if k in do_not_copy:
-                setattr(clone, k, getattr(self, k))
-                continue
-            setattr(clone, k, copy.deepcopy(v, memo))
         return clone
 
     @classmethod
