@@ -684,7 +684,7 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
         # This corresponds to the logical xor operation
         for i in range(0, template_len):
             char = genTemplate[i]
-            following_char = genTemplate[i + 1] if i + 1 < template_len else None
+            following_char = genTemplate[i + 1] if i - 1 < template_len else None
 
             if char == "\\":
                 escape = True
