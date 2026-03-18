@@ -849,6 +849,7 @@ class ColumnGenerationSpec(SerializableToDict):
         return self._csOptions.getOrElse(key, None)
 
     @property
+    @property
     def isFieldOmitted(self):
         """check if this field should be omitted from the output
 
