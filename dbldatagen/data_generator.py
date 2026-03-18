@@ -1552,7 +1552,7 @@ class DataGenerator(SerializableToDict):
             self.withConstraint(t._fromInitializationDict(c))
         return self
 
-    def computeBuildPlan(self) -> "DataGenerator":
+    def computeBuildPlan(self) ->'DataGenerator':
         """
         Computes a pseudo build plan to prepare the `DataGenerator` for building.
 
@@ -1561,36 +1561,21 @@ class DataGenerator(SerializableToDict):
 
         :returns: A modified version of the current `DataGenerator` with a computed pseudo build plan
         """
-        self._buildPlan = []
-        self.executionHistory = []
-        self._processOptions()
-        self._buildPlan.append(f"Build Spark data frame with seed column: '{self._seedColumnName}'")
-
-        # add temporary columns
-        for cs in self._allColumnSpecs:
-            # extend overall build plan with build plan of each column spec
-            self._buildPlan.extend(cs._initialBuildPlan)
-
-            # handle generation of any temporary columns
-            for tmp_col in cs.temporaryColumns:
-                # create column spec for temporary column if its not already present
-                if not self.hasColumnSpec(tmp_col[0]):
-                    self._buildPlan.append(f"materializing temporary column {tmp_col[0]}")
-                    self.withColumn(tmp_col[0], tmp_col[1], **tmp_col[2])
-
-        # TODO: set up the base column data type information
-        for cs in self._allColumnSpecs:
-            base_column_datatypes = self._getColumnDataTypes(cs.baseColumns)
-            cs.setBaseColumnDatatypes(base_column_datatypes)
-
+        # Compute the column build order using topological sort
         self._computeColumnBuildOrder()
-
-        for x1 in self._buildOrder:
-            for x in x1:
-                cs = self._columnSpecsByName[x]
-                self._buildPlan.append(cs.getPlanEntry())
-
+    
+        # Build the plan as a list of string descriptions
+        self._buildPlan = []
+    
+        # Add each phase of the build order to the plan
+        for phase in self._buildOrder:
+            if phase:
+                phase_str = f"building columns: {', '.join(phase)}"
+                self._buildPlan.append(phase_str)
+    
+        # Mark the build plan as computed
         self.buildPlanComputed = True
+    
         return self
 
     def _applyPreGenerationConstraints(self, withStreaming: bool = False) -> None:
