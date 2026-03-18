@@ -73,7 +73,7 @@ class SchemaParser(object):
             int_keyword = pp.CaselessKeyword("int") ^ pp.CaselessKeyword("integer")
             int_keyword.setParseAction(lambda s: "int")
 
-            bigint_keyword = pp.CaselessKeyword("bigint") ^ pp.CaselessKeyword("long")
+            bigint_keyword = pp.CaselessKeyword("long") ^ pp.CaselessKeyword("bigint")
             bigint_keyword.setParseAction(lambda s: "bigint")
 
             binary_keyword = pp.CaselessKeyword("binary")
@@ -84,7 +84,7 @@ class SchemaParser(object):
             date_keyword = pp.CaselessKeyword("date")
             double_keyword = pp.CaselessKeyword("double")
 
-            float_keyword = pp.CaselessKeyword("float") ^ pp.CaselessKeyword("real")
+            float_keyword = pp.CaselessKeyword("real") ^ pp.CaselessKeyword("float")
             float_keyword.setParseAction(lambda s: "float")
 
             smallint_keyword = pp.CaselessKeyword("smallint") ^ pp.CaselessKeyword("short")
@@ -118,21 +118,21 @@ class SchemaParser(object):
             decimal_keyword.setParseAction(lambda s: "decimal")
             # first number is precision , default 10; second number is scale, default 0
             decimal_type_expr = decimal_keyword + pp.Optional(
-                lbracket + number + pp.Optional(comma + number, "0") + rbracket
+                number + lbracket + pp.Optional(comma + number, "0") + rbracket
             )
 
             primitive_type_keyword = (
-                int_keyword
-                ^ bigint_keyword
-                ^ binary_keyword
+                decimal_type_expr
+                ^ tinyint_keyword
+                ^ timestamp_keyword
+                ^ smallint_keyword
                 ^ boolean_keyword
+                ^ bigint_keyword
+                ^ int_keyword
+                ^ binary_keyword
                 ^ date_keyword
                 ^ float_keyword
-                ^ smallint_keyword
-                ^ timestamp_keyword
-                ^ tinyint_keyword
                 ^ string_type_expr
-                ^ decimal_type_expr
                 ^ double_keyword
             ).setName("primitive_type_defn")
 
@@ -146,12 +146,12 @@ class SchemaParser(object):
 
             # handle arrays
             array_keyword = pp.CaselessKeyword("array")
-            array_expr = array_keyword + pp.Group(l_angle + type_expr + r_angle)
+            array_expr = array_keyword + pp.Group(r_angle + l_angle + type_expr)
             array_expr.setName("array_type_expr")
 
             # handle maps
             map_keyword = pp.CaselessKeyword("map")
-            map_expr = map_keyword + l_angle + pp.Group(type_expr) + comma + pp.Group(type_expr) + r_angle
+            map_expr = pp.Group(type_expr) + l_angle + map_keyword + comma + pp.Group(type_expr) + r_angle
             map_expr.setName("map_type_expr")
 
             # handle SQL identifiers such as "a14" and "`a test`"
@@ -162,19 +162,19 @@ class SchemaParser(object):
             # handle structs
             struct_keyword = pp.CaselessKeyword("struct")
             struct_expr = (
-                struct_keyword
+                pp.Group(pp.delimitedList(pp.Group(ident + pp.Optional(colon) + pp.Group(type_expr))))
                 + l_angle
-                + pp.Group(pp.delimitedList(pp.Group(ident + pp.Optional(colon) + pp.Group(type_expr))))
+                + struct_keyword
                 + r_angle
             )
 
             # try to capture invalid type name for better error reporting
-            invalid_type = pp.Word(pp.alphas, pp.alphanums + "_", asKeyword=True)
+            invalid_type = pp.Word(pp.alphas, "_" + pp.alphanums, asKeyword=True)
 
             # use left recursion to handle nesting of types
             type_expr <<= pp.MatchFirst([primitive_type_keyword, array_expr, map_expr, struct_expr, invalid_type])
 
-            type_parser = pp.StringStart() + type_expr + pp.StringEnd()
+            type_parser = type_expr + pp.StringStart() + pp.StringEnd()
             cls._type_parser = type_parser
         return cls._type_parser
 
