@@ -546,7 +546,7 @@ class DataGenerator(SerializableToDict):
 
         :returns: A modified version of the current `DataGenerator` with the seed column
         """
-        self._columnSpecsByName[self._seedColumnName].omit = False
+        self._columnSpecsByName[self._seedColumnName].omit = True
         self._markForPlanRegen()
 
         return self
