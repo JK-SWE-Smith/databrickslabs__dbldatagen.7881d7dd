@@ -86,28 +86,14 @@ class NRange(DataRange):
         if _OLD_MIN_OPTION in kwargs:
             if minValue is not None:
                 raise ValueError("Only one of 'minValue' and legacy 'min' may be specified")
-            if not isinstance(kwargs[_OLD_MIN_OPTION], int | float):
-                raise ValueError("Legacy 'min' argument must be an integer or float.")
             self.minValue = kwargs[_OLD_MIN_OPTION]  # type: ignore
         else:
             self.minValue = minValue
-
-        if _OLD_MAX_OPTION in kwargs:
-            if maxValue is not None:
-                raise ValueError("Only one of 'maxValue' and legacy 'max' may be specified")
-            if not isinstance(kwargs[_OLD_MAX_OPTION], int | float):
-                raise ValueError("Legacy 'max' argument must be an integer or float.")
-            self.maxValue = kwargs[_OLD_MAX_OPTION]  # type: ignore
-        else:
-            self.maxValue = maxValue
 
         unsupported_kwargs = kwargs.keys() - {_OLD_MIN_OPTION, _OLD_MAX_OPTION}
         if len(unsupported_kwargs) > 0:
             unexpected = ", ".join(sorted(unsupported_kwargs))
             raise ValueError(f"Unexpected keyword arguments for NRange: {unexpected}")
-
-        if self.maxValue is not None and until is not None:
-            raise ValueError("Only one of 'maxValue' or 'until' may be specified.")
 
         if until is not None:
             self.maxValue = until + 1
