@@ -414,18 +414,6 @@ class ColumnGenerationSpec(SerializableToDict):
                 self._newName = newName
                 self._randomSeed = columnSpec._randomSeed
 
-            def __enter__(self):
-                """Return the inner column spec object"""
-                self._cs.name = self._newName
-
-                if self._cs._randomSeedMethod == RANDOM_SEED_HASH_FIELD_NAME:
-                    self._cs._randomSeed = abs(hash(self._cs.name))
-
-                    if self._cs._textGenerator is not None and self._cs._randomSeed is not None:
-                        self._cs._textGenerator = self._cs._textGenerator.withRandomSeed(self._cs._randomSeed)
-
-                return self._cs
-
             def __exit__(self, exc_type, exc_value, tb):
                 # restore old name
                 self._cs.name = self._oldName
