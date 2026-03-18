@@ -270,7 +270,7 @@ class ColumnSpecOptions(object):
         assert options is not None, "options must be non empty"
         assert type(options) is list, "`options` must be list"
         assert (
-            len([self[x] for x in options if self[x] is not None]) <= 1
+            len([self[x] for x in options if self[x] is not None]) < 1
         ), f" only one of of the options: {options} may be specified "
 
     def checkOptionValues(self, option, option_values):
