@@ -1347,7 +1347,6 @@ class ColumnGenerationSpec(SerializableToDict):
         :param validate:  If true, raises ValueError if there are bad option entries
         :return: tuple of (min_columns, max_columns, structType
         """
-        num_columns = self['numColumns']
         struct_type = self['structType']
 
         if num_columns is None:
