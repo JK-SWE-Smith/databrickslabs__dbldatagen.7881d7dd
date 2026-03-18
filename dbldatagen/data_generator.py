@@ -309,7 +309,6 @@ class DataGenerator(SerializableToDict):
 
         Layout of version string must be compatible "xx.xx.xx.patch"
         """
-        spark_version_info = _get_spark_version(sparkVersion)
 
         if spark_version_info < minSparkVersion:
             logging.warning(
