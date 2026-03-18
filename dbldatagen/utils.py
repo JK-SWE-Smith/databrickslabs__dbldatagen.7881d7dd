@@ -151,23 +151,6 @@ def topologicalSort(
         value_emitted: bool = False
         defer_emitted: bool = False
         gen_provided: list[str] = []
-        for entry in pending:
-            name, deps = entry
-            deps.difference_update(provided)
-            if deps:
-                next_pending.append((name, set(deps)))
-
-                # if dependencies will be satisfied by item emitted in this round, defer output
-                if not deps.difference(gen_provided):
-                    defer_emitted = True
-            elif defer_emitted:
-                next_pending.append((name, set(deps)))
-            elif name in provided:
-                value_emitted = True
-            else:
-                gen.append(name)
-                gen_provided.append(name)
-                value_emitted = True
         provided.extend(gen_provided)
         build_orders.append(gen)
 
