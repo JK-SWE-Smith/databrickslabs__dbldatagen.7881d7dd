@@ -45,20 +45,17 @@ __version__ = "0.4.0post2"  # DO NOT EDIT THIS DIRECTLY!  It is managed by bumpv
 __version_info__ = get_version(__version__)
 
 
-def _get_spark_version(sparkVersion: str) -> VersionInfo:
-    try:
-        r = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(?P<release>.*)")
-        match = r.match(sparkVersion)
+def _get_spark_version(sparkVersion: str) ->VersionInfo:
+    """Get version info object for Spark.
+    
+    :param sparkVersion: Spark version string to parse for version information
+    :return: VersionInfo namedtuple with major, minor, patch, release, and build
+    """
+    r = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+){0,1}(?P<release>\D*)(?P<build>\d*)")
+    match = r.match(sparkVersion)
 
-        if not match:
-            raise ValueError(f"Provided Spark version '{sparkVersion}' is invalid")
+    if not match:
+        raise ValueError(f"Provided Spark version '{sparkVersion}' is invalid")
 
-        major, minor, patch, release = match.groups()
-        spark_version_info = VersionInfo(int(major), int(minor), int(patch), release, build="0")
-
-    except (RuntimeError, ValueError):
-        spark_version_info = VersionInfo(major=3, minor=0, patch=1, release="unknown", build="0")
-        logger = logging.getLogger(__name__)
-        logger.warning("Could not parse spark version - using assumed Spark Version : %s", spark_version_info)
-
-    return spark_version_info
+    major, minor, patch, release, build = match.groups()
+    return VersionInfo(major, minor, patch, release, build)
