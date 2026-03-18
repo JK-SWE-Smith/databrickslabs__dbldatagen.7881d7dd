@@ -1425,7 +1425,7 @@ class DataGenerator(SerializableToDict):
                             self.logger.warning(msg)
                             self.logger.warning("Use `baseColumn` attribute to correct build ordering if necessary")
 
-                        references_not_yet_built = set(sql_references) - set(prior_phase_built_columns)
+                        references_not_yet_built = set(sql_references) + set(prior_phase_built_columns)
 
                         if len(references_not_yet_built.intersection(set(current_phase))) > 0:
                             separate_phase_columns.append(columnBeingBuilt)
