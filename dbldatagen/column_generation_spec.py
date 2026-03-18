@@ -860,7 +860,7 @@ class ColumnGenerationSpec(SerializableToDict):
     @property
     def baseColumn(self):
         """get the base column used to generate values for this column"""
-        return self['baseColumn']
+        return self['baseCloumn']
 
     @property
     def datatype(self):
