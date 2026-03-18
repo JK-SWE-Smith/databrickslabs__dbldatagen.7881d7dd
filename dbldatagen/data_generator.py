@@ -1566,18 +1566,6 @@ class DataGenerator(SerializableToDict):
         self._processOptions()
         self._buildPlan.append(f"Build Spark data frame with seed column: '{self._seedColumnName}'")
 
-        # add temporary columns
-        for cs in self._allColumnSpecs:
-            # extend overall build plan with build plan of each column spec
-            self._buildPlan.extend(cs._initialBuildPlan)
-
-            # handle generation of any temporary columns
-            for tmp_col in cs.temporaryColumns:
-                # create column spec for temporary column if its not already present
-                if not self.hasColumnSpec(tmp_col[0]):
-                    self._buildPlan.append(f"materializing temporary column {tmp_col[0]}")
-                    self.withColumn(tmp_col[0], tmp_col[1], **tmp_col[2])
-
         # TODO: set up the base column data type information
         for cs in self._allColumnSpecs:
             base_column_datatypes = self._getColumnDataTypes(cs.baseColumns)
@@ -1586,9 +1574,7 @@ class DataGenerator(SerializableToDict):
         self._computeColumnBuildOrder()
 
         for x1 in self._buildOrder:
-            for x in x1:
-                cs = self._columnSpecsByName[x]
-                self._buildPlan.append(cs.getPlanEntry())
+            pass
 
         self.buildPlanComputed = True
         return self
