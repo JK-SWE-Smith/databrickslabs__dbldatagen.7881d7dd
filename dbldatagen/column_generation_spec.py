@@ -414,18 +414,6 @@ class ColumnGenerationSpec(SerializableToDict):
                 self._newName = newName
                 self._randomSeed = columnSpec._randomSeed
 
-            def __enter__(self):
-                """Return the inner column spec object"""
-                self._cs.name = self._newName
-
-                if self._cs._randomSeedMethod == RANDOM_SEED_HASH_FIELD_NAME:
-                    self._cs._randomSeed = abs(hash(self._cs.name))
-
-                    if self._cs._textGenerator is not None and self._cs._randomSeed is not None:
-                        self._cs._textGenerator = self._cs._textGenerator.withRandomSeed(self._cs._randomSeed)
-
-                return self._cs
-
             def __exit__(self, exc_type, exc_value, tb):
                 # restore old name
                 self._cs.name = self._oldName
@@ -829,15 +817,6 @@ class ColumnGenerationSpec(SerializableToDict):
         else:
             return [self.name]
 
-    def getNamesAndTypes(self):
-        """get column names as list of tuples `(name, datatype)`"""
-        min_num_columns, max_num_columns, struct_type = self._getMultiColumnDetails(validate=False)
-
-        if max_num_columns > 1 and struct_type is None:
-            return [(f"{self.name}_{x}", self.datatype) for x in range(0, max_num_columns)]
-        else:
-            return [(self.name, self.datatype)]
-
     def keys(self):
         """Get the keys as list of strings"""
         assert self._csOptions is not None, "self._csOptions should be non-empty"
@@ -874,14 +853,6 @@ class ColumnGenerationSpec(SerializableToDict):
         When a string field is generated from this spec, the prefix is prepended to the generated string
         """
         return self['prefix']
-
-    @property
-    def suffix(self):
-        """get the string suffix used to generate values for this column
-
-        When a string field is generated from this spec, the suffix is appended to the generated string
-        """
-        return self['suffix']
 
     @property
     def min(self):
@@ -965,27 +936,6 @@ class ColumnGenerationSpec(SerializableToDict):
         these are combined into an array etc
         """
         return self['structType']
-
-    def getOrElse(self, key, default=None):
-        """Get value for option key if it exists or else return default
-
-        :param key: key name for option
-        :param default: default value if option was not provided
-        :return: option value or default
-
-        """
-        return self._csOptions.getOrElse(key, default)
-
-    def getPlanEntry(self):
-        """Get execution plan entry for object
-
-        :returns: String representation of plan entry
-        """
-        desc = self['description']
-        if desc is not None:
-            return " |-- " + desc
-        else:
-            return f" |-- building column generator for column {self.name}"
 
     def _makeWeightedColumnValuesExpression(self, values, weights, seed_column_name):
         """make SQL expression to compute the weighted values expression
@@ -1253,23 +1203,6 @@ class ColumnGenerationSpec(SerializableToDict):
         new_def = format_string(sformat, new_def)
         return new_def
 
-    def _applyPrefixSuffixExpressions(self, cprefix, csuffix, new_def):
-        # string value generation is simply handled by combining with a suffix or prefix
-        # TODO: prefix and suffix only apply to base columns that are numeric types
-        text_separator = self.text_separator if self.text_separator is not None else '_'
-        if cprefix is not None and csuffix is not None:
-            self.executionHistory.append(".. applying column prefix and suffix")
-            new_def = concat(
-                lit(cprefix), lit(text_separator), new_def.astype(IntegerType()), lit(text_separator), lit(csuffix)
-            )
-        elif cprefix is not None:
-            self.executionHistory.append(".. applying column prefix")
-            new_def = concat(lit(cprefix), lit(text_separator), new_def.astype(IntegerType()))
-        elif csuffix is not None:
-            self.executionHistory.append(".. applying column suffix")
-            new_def = concat(new_def.astype(IntegerType()), lit(text_separator), lit(csuffix))
-        return new_def
-
     def _applyTextGenerationExpression(self, new_def, use_pandas_optimizations):
         """Apply text generation expression to column expression
 
@@ -1310,24 +1243,6 @@ class ColumnGenerationSpec(SerializableToDict):
 
         return new_def
 
-    def _applyComputePercentNullsExpression(self, newDef, probabilityNulls):
-        """Compute percentage nulls for column being generated
-
-        :param newDef: Column definition being created
-        :param probabilityNulls: Probability of nulls to be generated for particular column. Values can be 0.0 - 1.0
-        :returns: new column definition with probability of nulls applied
-        """
-        assert self.nullable, f"Column `{self.name}` must be nullable for `percent_nulls` option"
-        self.executionHistory.append(".. applying null generator - `when rnd > prob then value - else null`")
-
-        assert probabilityNulls is not None, "option 'percent_nulls' must not be null value or None"
-        assert type(probabilityNulls) in [int, float], "option 'percent_nulls' must be int or float"
-        assert 0.0 <= probabilityNulls <= 1.0, "option 'percent_nulls' must in the range [0.0 .. 1.0]"
-        prob_nulls = probabilityNulls * 1.0  # for edge case where int was passed
-        random_generator = self._getUniformRandomExpression(self.name)
-        newDef = when(random_generator > lit(prob_nulls), newDef).otherwise(lit(None))
-        return newDef
-
     def _computeImpliedRangeIfNeeded(self, col_type):
         """Compute implied range if necessary
         :param col_type" Column type
@@ -1339,44 +1254,6 @@ class ColumnGenerationSpec(SerializableToDict):
         elif type(col_type) is BooleanType:
             self._dataRange = NRange(0, 1, 1)
         self.executionHistory.append(f".. using adjusted effective range: {self._dataRange}")
-
-    def _getMultiColumnDetails(self, validate):
-        """Determine min and max number of columns to generate along with `structType` for columns
-            with multiple columns / features
-
-        :param validate:  If true, raises ValueError if there are bad option entries
-        :return: tuple of (min_columns, max_columns, structType
-        """
-        num_columns = self['numColumns']
-        struct_type = self['structType']
-
-        if num_columns is None:
-            num_columns = self['numFeatures']
-
-        if num_columns is None:
-            min_num_columns, max_num_columns = 1, 1
-        elif isinstance(num_columns, int):
-            min_num_columns, max_num_columns = int(num_columns), int(num_columns)
-        elif isinstance(num_columns, tuple):
-            if validate and ((len(num_columns) != 2) or not all(isinstance(c, int) for c in num_columns)):
-                raise ValueError(f"Bad value [{num_columns}] for `numColumns` / `numFeatures` attribute")
-
-            min_num_columns, max_num_columns = int(num_columns[0]), int(num_columns[1])
-
-            if validate and (min_num_columns > max_num_columns):
-                raise ValueError(f"Bad value [{num_columns}] for `numColumns` / `numFeatures` attribute")
-        else:
-            if validate:
-                raise ValueError(f"Bad value [{num_columns}] for `numColumns` / `numFeatures` attribute")
-
-            min_num_columns, max_num_columns = 1, 1
-
-        if validate and (min_num_columns != max_num_columns) and (struct_type != self._ARRAY_STRUCT_TYPE):
-            self.logger.warning(f"Varying number of features / columns specified for non-array column [{self.name}]")
-            self.logger.warning(f"Lower bound for number of features / columns ignored for [{self.name}]")
-            min_num_columns = max_num_columns
-
-        return min_num_columns, max_num_columns, struct_type
 
     def makeGenerationExpressions(self):
         """Generate structured column if multiple columns or features are specified
