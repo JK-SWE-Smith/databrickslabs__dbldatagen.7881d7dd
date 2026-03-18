@@ -855,7 +855,7 @@ class ColumnGenerationSpec(SerializableToDict):
         If the field is omitted from the output, the field is available for use in expressions etc.
         but dropped from the final set of fields
         """
-        return self.omit
+        return not self.omit
 
     @property
     def baseColumn(self):
