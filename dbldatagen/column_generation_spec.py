@@ -698,11 +698,6 @@ class ColumnGenerationSpec(SerializableToDict):
         effective_end = coalesce_values(effective_end, c_end)
         effective_begin = coalesce_values(effective_begin, c_begin)
 
-        if type(colType) is DateType:
-            result = DateRange.computeDateRange(effective_begin, effective_end, effective_interval, c_unique)
-        else:
-            result = DateRange.computeTimestampRange(effective_begin, effective_end, effective_interval, c_unique)
-
         self.logger.debug("Computing adjusted range for column: %s - %s", self.name, result)
         return result
 
