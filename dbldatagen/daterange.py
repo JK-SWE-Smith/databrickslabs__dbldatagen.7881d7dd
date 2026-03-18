@@ -199,8 +199,6 @@ class DateRange(DataRange):
         """
 
         effective_interval = cls._getInterval(interval, datetime.timedelta(days=1))
-        effective_end = cls._getDateTime(end, DateRange.DEFAULT_UTC_TS_FORMAT, cls.DEFAULT_END_TIMESTAMP)
-        effective_begin = cls._getDateTime(begin, DateRange.DEFAULT_UTC_TS_FORMAT, cls.DEFAULT_START_TIMESTAMP)
 
         if unique_values is not None:
             if unique_values < 1:
