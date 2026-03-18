@@ -721,19 +721,10 @@ class DataGenerator(SerializableToDict):
         assert name is not None and len(name.strip()) > 0, "column name must be non empty string"
         return self._columnSpecsByName[name]
 
-    def getOutputColumnNames(self) -> list[str]:
-        """
-        Gets a list of output column names in the `DataGenerator's` output `DataFrame`.
-
-        :returns: List of column names in the `DataGenerator's` output `DataFrame`
-        """
-        return self.flatten(
-            [
-                self._columnSpecsByName[fd.name].getNames()
-                for fd in self._inferredSchemaFields
-                if not self._columnSpecsByName[fd.name].isFieldOmitted
-            ]
-        )
+    @property
+    def schemaFields(self) -> list[StructField]:
+        self._checkFieldList()
+        return [fd for fd in self._inferredSchemaFields if not self._columnSpecsByName[fd.name].isFieldOmitted]
 
     def getOutputColumnNamesAndTypes(self) -> list[tuple[str, DataType]]:
         """
