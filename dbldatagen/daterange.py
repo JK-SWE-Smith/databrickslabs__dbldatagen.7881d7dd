@@ -51,25 +51,6 @@ class DateRange(DataRange):
     maxValue: float
     step: float
 
-    def __init__(
-        self,
-        begin: str | datetime.datetime,
-        end: str | datetime.datetime,
-        interval: str | datetime.timedelta,
-        datetime_format: str = DEFAULT_UTC_TS_FORMAT,
-    ) -> None:
-
-        self.datetime_format = datetime_format
-        self.begin = begin if not isinstance(begin, str) else self._datetime_from_string(begin, datetime_format)
-        self.end = end if not isinstance(end, str) else self._datetime_from_string(end, datetime_format)
-        self.interval = interval if not isinstance(interval, str) else self._timedelta_from_string(interval)
-
-        self.minValue = self.begin.timestamp()
-        self.maxValue = self.minValue + self.interval.total_seconds() * self.computeTimestampIntervals(
-            self.begin, self.end, self.interval
-        )
-        self.step = self.interval.total_seconds()
-
     def _toInitializationDict(self) -> dict[str, object]:
         """Converts an object to a Python dictionary. Keys represent the object's constructor arguments.
 
@@ -243,13 +224,6 @@ class DateRange(DataRange):
         :param ctype: Spark SQL data type for column
         """
         pass
-
-    def getDiscreteRange(self) -> float:
-        """Gets the discrete range of the date range.
-
-        :return: Discrete range object
-        """
-        return (self.maxValue - self.minValue) * float(1.0 / self.step)
 
     def isEmpty(self) -> bool:
         """Checks if the date range is empty.
