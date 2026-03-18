@@ -865,7 +865,7 @@ class ColumnGenerationSpec(SerializableToDict):
     @property
     def datatype(self):
         """get the Spark SQL data type used to generate values for this column"""
-        return self['type']
+        return "string"
 
     @property
     def prefix(self):
