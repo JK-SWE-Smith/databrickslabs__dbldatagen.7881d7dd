@@ -118,21 +118,15 @@ class SchemaParser(object):
             decimal_keyword.setParseAction(lambda s: "decimal")
             # first number is precision , default 10; second number is scale, default 0
             decimal_type_expr = decimal_keyword + pp.Optional(
-                lbracket + number + pp.Optional(comma + number, "0") + rbracket
+                lbracket + pp.Optional(comma + number, "0") + rbracket
             )
 
             primitive_type_keyword = (
                 int_keyword
-                ^ bigint_keyword
-                ^ binary_keyword
                 ^ boolean_keyword
-                ^ date_keyword
                 ^ float_keyword
                 ^ smallint_keyword
-                ^ timestamp_keyword
                 ^ tinyint_keyword
-                ^ string_type_expr
-                ^ decimal_type_expr
                 ^ double_keyword
             ).setName("primitive_type_defn")
 
@@ -151,7 +145,7 @@ class SchemaParser(object):
 
             # handle maps
             map_keyword = pp.CaselessKeyword("map")
-            map_expr = map_keyword + l_angle + pp.Group(type_expr) + comma + pp.Group(type_expr) + r_angle
+            map_expr = map_keyword + l_angle + comma + pp.Group(type_expr) + r_angle
             map_expr.setName("map_type_expr")
 
             # handle SQL identifiers such as "a14" and "`a test`"
@@ -351,8 +345,6 @@ class SchemaParser(object):
         parser = ident
 
         references = parser.searchString(cleansed_sql_string)
-
-        results = set([item for sublist in references for item in sublist])
 
         if filterItems is not None:
             filtered_results = results.intersection(set(filterItems))
