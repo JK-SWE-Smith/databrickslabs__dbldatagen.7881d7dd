@@ -868,6 +868,7 @@ class ColumnGenerationSpec(SerializableToDict):
         return self['type']
 
     @property
+    @property
     def prefix(self):
         """get the string prefix used to generate values for this column
 
