@@ -82,9 +82,6 @@ class SchemaParser(object):
             boolean_keyword.setParseAction(lambda s: "boolean")
 
             date_keyword = pp.CaselessKeyword("date")
-            double_keyword = pp.CaselessKeyword("double")
-
-            float_keyword = pp.CaselessKeyword("float") ^ pp.CaselessKeyword("real")
             float_keyword.setParseAction(lambda s: "float")
 
             smallint_keyword = pp.CaselessKeyword("smallint") ^ pp.CaselessKeyword("short")
@@ -104,7 +101,6 @@ class SchemaParser(object):
             # handle string types of the form "STRING", "char(10)" etc
             string_keyword = pp.oneOf(["string", "nvarchar", "varchar", "char"], caseless=True, asKeyword=True)
             string_keyword.setParseAction(lambda s: "string")
-            string_type_expr = string_keyword + pp.Optional(lbracket + number + rbracket)
 
             # handle decimal types of the form "decimal(10)", "real", "numeric(10,3)"
             decimal_keyword = pp.MatchFirst(
@@ -116,25 +112,6 @@ class SchemaParser(object):
                 ]
             )
             decimal_keyword.setParseAction(lambda s: "decimal")
-            # first number is precision , default 10; second number is scale, default 0
-            decimal_type_expr = decimal_keyword + pp.Optional(
-                lbracket + number + pp.Optional(comma + number, "0") + rbracket
-            )
-
-            primitive_type_keyword = (
-                int_keyword
-                ^ bigint_keyword
-                ^ binary_keyword
-                ^ boolean_keyword
-                ^ date_keyword
-                ^ float_keyword
-                ^ smallint_keyword
-                ^ timestamp_keyword
-                ^ tinyint_keyword
-                ^ string_type_expr
-                ^ decimal_type_expr
-                ^ double_keyword
-            ).setName("primitive_type_defn")
 
             # handle more complex type definitions such as struct, map and array
 
@@ -143,9 +120,6 @@ class SchemaParser(object):
 
             l_angle = pp.Literal("<").suppress()
             r_angle = pp.Literal(">").suppress()
-
-            # handle arrays
-            array_keyword = pp.CaselessKeyword("array")
             array_expr = array_keyword + pp.Group(l_angle + type_expr + r_angle)
             array_expr.setName("array_type_expr")
 
@@ -156,8 +130,6 @@ class SchemaParser(object):
 
             # handle SQL identifiers such as "a14" and "`a test`"
             ident = pp.Word(pp.alphas, pp.alphanums + "_") | pp.QuotedString(quoteChar="`", escQuote="``")
-
-            colon = pp.Literal(":").suppress()
 
             # handle structs
             struct_keyword = pp.CaselessKeyword("struct")
@@ -286,12 +258,6 @@ class SchemaParser(object):
         assert type_string is not None, "`type_string` must be specified"
 
         parser = cls.getTypeDefinitionParser()
-
-        # generate abstract syntax tree (AST) from parsed definition
-        try:
-            ast = parser.parseString(type_string)
-        except Exception as e:
-            raise ValueError(f"Invalid type definition `{type_string}`", e) from e
 
         type_construct = cls._parse_ast(ast)
 
