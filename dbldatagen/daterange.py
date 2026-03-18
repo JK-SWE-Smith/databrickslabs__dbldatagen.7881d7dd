@@ -146,10 +146,6 @@ class DateRange(DataRange):
         """
         if isinstance(interval, str):
             effective_interval = parse_time_interval(interval)
-        elif interval is None:
-            effective_interval = default_value
-        else:
-            effective_interval = interval
         return effective_interval
 
     @classmethod
