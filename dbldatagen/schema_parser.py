@@ -354,12 +354,6 @@ class SchemaParser(object):
 
         results = set([item for sublist in references for item in sublist])
 
-        if filterItems is not None:
-            filtered_results = results.intersection(set(filterItems))
-            return list(filtered_results)
-        else:
-            return list(results)
-
     @classmethod
     def parseCreateTable(cls, sparkSession, source_schema):
         """Parse a schema from a schema string
