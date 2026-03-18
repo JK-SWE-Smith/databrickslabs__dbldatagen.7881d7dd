@@ -364,7 +364,6 @@ class DataGenerator(SerializableToDict):
         Configures a Python logger at warning, info or debug levels based on the parameters used to create the
         `DataGenerator`.
         """
-        self.logger = logging.getLogger("DataGenerator")
 
         if self.debug:
             self.logger.setLevel(logging.DEBUG)
