@@ -215,17 +215,51 @@ class DataGenerator(SerializableToDict):
         if batchSize:
             self._setupPandas(batchSize)
 
-    def __deepcopy__(self, memo: dict[int, object]) -> "DataGenerator":
-        do_not_copy = ["logger", "sparkSession"]
-        cls = self.__class__
-        clone = cls.__new__(cls)
-        memo[id(self)] = clone
-        for k, v in self.__dict__.items():
-            if k in do_not_copy:
-                setattr(clone, k, getattr(self, k))
-                continue
-            setattr(clone, k, copy.deepcopy(v, memo))
-        return clone
+    def __deepcopy__(self, memo: dict[int, object]) ->'DataGenerator':
+        """TODO: Implement this function"""
+        # Create a new instance without calling __init__ to avoid side effects
+        new_instance = DataGenerator.__new__(DataGenerator)
+    
+        # Register the new instance in memo to handle circular references
+        memo[id(self)] = new_instance
+    
+        # Copy simple attributes directly
+        new_instance.verbose = self.verbose
+        new_instance.debug = self.debug
+        new_instance._seedColumnName = self._seedColumnName
+        new_instance._outputStreamingFields = self._outputStreamingFields
+        new_instance._generationModel = self._generationModel
+        new_instance._randomSeed = self._randomSeed
+        new_instance._nextNameIndex = self._nextNameIndex
+        new_instance.name = self.name
+        new_instance._rowCount = self._rowCount
+        new_instance.starting_id = self.starting_id
+        new_instance._schema = self._schema
+    
+        # Don't deep copy sparkSession - it's a shared resource
+        # The caller should set this after deep copy if needed
+        new_instance.sparkSession = None
+    
+        new_instance.partitions = self.partitions
+        new_instance._seedMethod = self._seedMethod
+        new_instance._defaultRandom = self._defaultRandom
+        new_instance._instanceRandomSeed = self._instanceRandomSeed
+    
+        # Deep copy complex attributes
+        new_instance._columnSpecsByName = copy.deepcopy(self._columnSpecsByName, memo)
+        new_instance._allColumnSpecs = copy.deepcopy(self._allColumnSpecs, memo)
+        new_instance._buildPlan = copy.deepcopy(self._buildPlan, memo)
+        new_instance.executionHistory = copy.deepcopy(self.executionHistory, memo)
+        new_instance._options = copy.deepcopy(self._options, memo)
+        new_instance._buildOrder = copy.deepcopy(self._buildOrder, memo)
+        new_instance._inferredSchemaFields = copy.deepcopy(self._inferredSchemaFields, memo)
+        new_instance._constraints = copy.deepcopy(self._constraints, memo)
+        new_instance._batchSize = self._batchSize
+    
+        # Reset build plan computed flag
+        new_instance.buildPlanComputed = False
+    
+        return new_instance
 
     @classmethod
     def _fromInitializationDict(cls, options: dict[str, Any]) -> "DataGenerator":
