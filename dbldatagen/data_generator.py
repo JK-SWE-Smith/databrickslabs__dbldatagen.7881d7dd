@@ -244,16 +244,6 @@ class DataGenerator(SerializableToDict):
             ._loadConstraintsFromInitializationDicts(constraints)
         )
 
-    @classmethod
-    def loadFromInitializationDict(cls, options: dict[str, Any]) -> "DataGenerator":
-        """
-        Creates a `DataGenerator` instance from a dictionary of class constructor options.
-
-        :param options: Python dictionary of options for the `DataGenerator`, `ColumnGenerationSpecs`, and `Constraints`
-        :return: `DataGenerator` instance
-        """
-        return cls._fromInitializationDict(options)
-
     def _toInitializationDict(self) -> dict[str, Any]:
         """
         Creates a Python dictionary from a `DataGenerator` instance.
@@ -551,19 +541,6 @@ class DataGenerator(SerializableToDict):
 
         return self
 
-    def option(self, optionKey: str, optionValue: Any) -> "DataGenerator":  # noqa: ANN401
-        """
-        Sets a `DataGenerator` option to the specified value.
-
-        :param optionKey: Option key
-        :param optionValue: Option value
-        :returns: A modified version of the current `DataGenerator` with the new option setting
-        """
-        ensure(optionKey in _ALLOWED_KEYS)
-        self._options[optionKey] = optionValue
-        self._markForPlanRegen()
-        return self
-
     def options(self, **kwargs) -> "DataGenerator":
         """
         Sets multiple `DataGenerator` options to their specified values using keyword arguments.
@@ -618,13 +595,6 @@ class DataGenerator(SerializableToDict):
         rows = getattr(self, "_rowCount", "None")
         partitions = getattr(self, "partitions", "None")
         return f"DataGenerator(name='{name}', rows={rows}, partitions={partitions})"
-
-    def _checkFieldList(self) -> None:
-        """
-        Checks the field list for common errors and raises exceptions if errors occur.
-        """
-        ensure(self._inferredSchemaFields is not None, "schemaFields should be non-empty")
-        ensure(isinstance(self._inferredSchemaFields, list), "schemaFields should be list")
 
     @property
     def schemaFields(self) -> list[StructField]:
@@ -856,25 +826,6 @@ class DataGenerator(SerializableToDict):
             self.withColumnSpec(f, implicit=True, **kwargs)
 
         return self
-
-    def _checkColumnOrColumnList(self, columns: str | list[str], allowId: bool = False) -> bool:
-        """
-        Checks if the input column or columns exist in the current DataGenerator specification.
-
-        :param columns: Single column name or list of column names
-        :param allowId: Whether to allow the DataGenerator's seed column (e.g. `id`) when checking column names
-        :returns: Whether the column or list of columns exist in the current DataGenerator specification
-        """
-        inferred_columns = self.getInferredColumnNames()
-        if allowId and columns == self._seedColumnName:
-            return True
-
-        if isinstance(columns, list):
-            for column in columns:
-                ensure(column in inferred_columns, f" column `{column}` must refer to defined column")
-        else:
-            ensure(columns in inferred_columns, f" column `{columns}` must refer to defined column")
-        return True
 
     def withColumnSpec(
         self,
@@ -1459,14 +1410,6 @@ class DataGenerator(SerializableToDict):
 
         return [x for x in self._buildOrder if x != [self._seedColumnName]]
 
-    def _getColumnDataTypes(self, columns: list[str]) -> list[DataType]:
-        """
-        Gets the data types for all `ColumnGenerationSpecs`.
-
-        :param columns: list of Spark `DataTypes`
-        """
-        return [self._columnSpecsByName[colspec].datatype for colspec in columns]
-
     @property
     def columnGenerationSpecs(self) -> list[ColumnGenerationSpec]:
         """
@@ -1475,15 +1418,6 @@ class DataGenerator(SerializableToDict):
         :returns: List of `ColumnGenerationSpecs`
         """
         return self._allColumnSpecs
-
-    @property
-    def constraints(self) -> list[Constraint]:
-        """
-        Gets a list of all `Constraints`.
-
-        :returns: List of `Constraints`
-        """
-        return self._constraints
 
     def withConstraint(self, constraint: Constraint) -> "DataGenerator":
         """
@@ -1626,73 +1560,6 @@ class DataGenerator(SerializableToDict):
 
         return df
 
-    def build(
-        self,
-        withTempView: bool = False,
-        withView: bool = False,
-        withStreaming: bool = False,
-        options: dict[str, Any] | None = None,
-    ) -> DataFrame:
-        """
-        Builds a Spark `DataFrame` from the current `DataGenerator`.
-
-        If `withStreaming` is True, this will generate a streaming `DataFrame`. Use options
-        (e.g. `{'rowsPerSecond': 5000}`) to control the rate of streaming data generation.
-
-        For example:
-
-        `dfTestData = testDataSpec.build(withStreaming=True,options={'rowsPerSecond': 5000})`
-
-        :param withTempView: Whether to create a temporary view for the generated data (default `False`)
-        :param withView: Whether to create a global temporary view for the generated data (default `False`)
-        :param withStreaming: Whether to create the generated data using a streaming source (default `False`)
-            - If True, generates streaming data using Spark Structured Streaming's rate source
-            - If False, generates batch data
-        :param options: A dictionary of options controlling data generation
-        :returns: Spark `DataFrame` with generated data
-        """
-        self.logger.debug("starting build ... withStreaming [%s]", withStreaming)
-        self.executionHistory = []
-
-        self._applyPreGenerationConstraints(withStreaming=withStreaming)
-        self.computeBuildPlan()
-
-        output_columns = self.getOutputColumnNames()
-        ensure(
-            output_columns is not None and len(output_columns) > 0,
-            """
-                | You must specify at least one column for output
-                | - use withIdOutput() to output base seed column
-               """,
-        )
-
-        df1 = self._getBaseDataFrame(self.starting_id, streaming=withStreaming, options=options)
-
-        self.executionHistory.append("Using Pandas Optimizations {True}")
-
-        # build columns
-        df1 = self._buildColumnExpressionsWithSelects(df1)
-
-        # apply post generation constraints
-        df1 = self._applyPostGenerationConstraints(df1)
-
-        df1 = df1.select(*self.getOutputColumnNames())
-        self.executionHistory.append(f"selecting columns: {self.getOutputColumnNames()}")
-
-        # register temporary or global views if necessary
-        if withView:
-            self.executionHistory.append("registering view")
-            self.logger.info("Registered global view [%s]", self.name)
-            df1.createGlobalTempView(self.name)
-            self.logger.info("Registered!")
-        elif withTempView:
-            self.executionHistory.append("registering temp view")
-            self.logger.info("Registering temporary view [%s]", self.name)
-            df1.createOrReplaceTempView(self.name)
-            self.logger.info("Registered!")
-
-        return df1
-
     # noinspection PyProtectedMember
     def _buildColumnExpressionsWithSelects(self, df1: DataFrame) -> DataFrame:
         """
@@ -1731,16 +1598,6 @@ class DataGenerator(SerializableToDict):
             for cs in column_specs_applied:
                 cs._onSelect(df1)
         return df1
-
-    @staticmethod
-    def _sqlTypeFromSparkType(dt: DataType) -> str:
-        """
-        Gets the string representation of a Spark DataType.
-
-        :param dt: Spark DataType
-        :returns: String representation of the Spark DataType
-        """
-        return dt.simpleString()
 
     @staticmethod
     def _mkInsertOrUpdateStatement(
@@ -1940,27 +1797,6 @@ class DataGenerator(SerializableToDict):
             result = HtmlUtils.formatCodeAsHtml(result)
 
         return result
-
-    def saveAsDataset(
-        self,
-        dataset: OutputDataset,
-        with_streaming: bool | None = None,
-        generator_options: dict[str, Any] | None = None,
-    ) -> StreamingQuery | None:
-        """
-        Builds a `DataFrame` from the `DataGenerator` and writes the data to an output dataset (e.g. a table or files).
-
-        :param dataset: Output dataset for writing generated data
-        :param with_streaming: Whether to generate data using streaming. If None, auto-detects based on trigger
-        :param generator_options: Options for building the generator (e.g. `{"rowsPerSecond": 100}`)
-        :returns: A Spark `StreamingQuery` if data is written in streaming, otherwise `None`
-        """
-        # Auto-detect streaming mode if not explicitly specified
-        if with_streaming is None:
-            with_streaming = dataset.trigger is not None and len(dataset.trigger) > 0
-
-        df = self.build(withStreaming=with_streaming, options=generator_options)
-        return write_data_to_output(df, output_dataset=dataset)
 
     @staticmethod
     def loadFromJson(options: str) -> "DataGenerator":
