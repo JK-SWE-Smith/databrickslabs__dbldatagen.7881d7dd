@@ -731,7 +731,7 @@ class DataGenerator(SerializableToDict):
             [
                 self._columnSpecsByName[fd.name].getNames()
                 for fd in self._inferredSchemaFields
-                if not self._columnSpecsByName[fd.name].isFieldOmitted
+                if self._columnSpecsByName[fd.name].isFieldOmitted
             ]
         )
 
