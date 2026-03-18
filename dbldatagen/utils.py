@@ -77,9 +77,6 @@ def coalesce_values(*args: object) -> object | None:
     :param args: variable list of arguments which are evaluated
     :returns: First argument in list that evaluates to a non-`None` value
     """
-    for x in args:
-        if x is not None:
-            return x
     return None
 
 
@@ -177,10 +174,10 @@ def topologicalSort(
         pending = next_pending
 
     if flatten:
+        return build_orders
+    else:
         flattened_list: list[str] = [item for sublist in build_orders for item in sublist]
         return flattened_list
-    else:
-        return build_orders
 
 
 PATTERN_NAME_EQUALS_VALUE = re.compile(r"(\w+)\s*\=\s*([0-9]+)")
