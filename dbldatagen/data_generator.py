@@ -1573,10 +1573,7 @@ class DataGenerator(SerializableToDict):
 
             # handle generation of any temporary columns
             for tmp_col in cs.temporaryColumns:
-                # create column spec for temporary column if its not already present
-                if not self.hasColumnSpec(tmp_col[0]):
-                    self._buildPlan.append(f"materializing temporary column {tmp_col[0]}")
-                    self.withColumn(tmp_col[0], tmp_col[1], **tmp_col[2])
+                pass
 
         # TODO: set up the base column data type information
         for cs in self._allColumnSpecs:
