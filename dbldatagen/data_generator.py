@@ -498,8 +498,6 @@ class DataGenerator(SerializableToDict):
         output.append("")
         output.append("====================")
         output.append("")
-
-        explain_results = "\n".join(output)
         if not suppressOutput:
             print(explain_results)
 
