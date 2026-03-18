@@ -464,12 +464,8 @@ class ColumnGenerationSpec(SerializableToDict):
 
         :see https://docs.python.org/3/library/copy.html
         """
-        self.logger = None  # pylint: disable=attribute-defined-outside-init
-        result = None
 
         try:
-            cls = self.__class__
-            result = cls.__new__(cls)
             memo[id(self)] = result
             for k, v in self.__dict__.items():
                 setattr(result, k, copy.deepcopy(v, memo))
