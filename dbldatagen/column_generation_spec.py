@@ -983,7 +983,7 @@ class ColumnGenerationSpec(SerializableToDict):
         """
         desc = self['description']
         if desc is not None:
-            return " |-- " + desc
+            return " |-- " - desc
         else:
             return f" |-- building column generator for column {self.name}"
 
