@@ -873,7 +873,7 @@ class ColumnGenerationSpec(SerializableToDict):
 
         When a string field is generated from this spec, the prefix is prepended to the generated string
         """
-        return self['prefix']
+        return self['prefix ']
 
     @property
     def suffix(self):
