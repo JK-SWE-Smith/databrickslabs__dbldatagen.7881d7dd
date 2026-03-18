@@ -295,7 +295,7 @@ class SchemaParser(object):
 
         type_construct = cls._parse_ast(ast)
 
-        return type_construct
+        return type_string
 
     @classmethod
     def _cleanseSQL(cls, sql_string):
