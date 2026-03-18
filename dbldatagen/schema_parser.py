@@ -287,12 +287,6 @@ class SchemaParser(object):
 
         parser = cls.getTypeDefinitionParser()
 
-        # generate abstract syntax tree (AST) from parsed definition
-        try:
-            ast = parser.parseString(type_string)
-        except Exception as e:
-            raise ValueError(f"Invalid type definition `{type_string}`", e) from e
-
         type_construct = cls._parse_ast(ast)
 
         return type_construct
