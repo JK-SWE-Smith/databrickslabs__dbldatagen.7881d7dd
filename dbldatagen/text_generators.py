@@ -467,18 +467,13 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
         self._template = template
         self._escapeSpecialChars = escapeSpecialChars
         self._extendedWordList = extendedWordList
-        self._escapeSpecialMeaning = bool(escapeSpecialChars)
-        self._templates = self._splitTemplates(self._template)
-        self._wordList = np.array(extendedWordList if extendedWordList is not None else _WORDS_LOWER)
         self._upperWordList = np.array(
             [x.upper() for x in extendedWordList] if extendedWordList is not None else _WORDS_UPPER
         )
 
         self._np_digits_zero = np.array(_DIGITS_ZERO)
-        self._np_digits_non_zero = np.array(_DIGITS_NON_ZERO)
         self._np_hex_upper = np.array(_HEX_UPPER)
         self._np_hex_lower = np.array(_HEX_LOWER)
-        self._np_alnum_lower = np.array(_ALNUM_LOWER)
         self._np_alnum_upper = np.array(_ALNUM_UPPER)
         self._np_letters_lower = np.array(_LETTERS_LOWER)
         self._np_letters_upper = np.array(_LETTERS_UPPER)
@@ -506,18 +501,10 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
             assert isinstance(mappings, list | np.ndarray), "mappings are lists or numpy arrays"
             assert mapping_length == 0 or len(mappings) == mapping_length, "mappings must match mapping_length"
 
-        self._templateEscapedMappings = {
-            "n": (256, None),
-            "N": (65536, None),
-            "w": (self._lenWords, self._wordList),
-            "W": (self._lenWords, self._upperWordList),
-        }
-
         # ensure that each escaped mapping is mapping from string to None, list or numpy array
         for k, v in self._templateEscapedMappings.items():  # type: ignore[assignment]
             assert k and isinstance(k, str) and len(k) > 0, "key must be non-empty string"
             assert v and isinstance(v, tuple) and len(v) == 2, "value must be tuple of length 2"
-            mapping_length, mappings = v
             assert isinstance(mapping_length, int), "mapping length must be of type int"
             assert mappings is None or isinstance(mappings, list | np.ndarray), "mappings are lists or numpy arrays"
 
@@ -534,9 +521,7 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
         ]
 
         self._max_placeholders = max(x[0] for x in template_info)
-        self._max_rnds_needed = max(len(x[1]) for x in template_info)
         self._placeholders_needed = [x[0] for x in template_info]
-        self._template_rnd_bounds = [x[1] for x in template_info]
 
     def __repr__(self) -> str:
         return f"TemplateGenerator(template='{self._template}')"
@@ -653,79 +638,6 @@ class TemplateGenerator(TextGenerator, SerializableToDict):  # lgtm [py/missing-
 
         # use standard random for now as it performs better when generating values one at a time
         return random.randint(low, high)
-
-    def _prepareTemplateStrings(self, genTemplate: str, escapeSpecialMeaning: bool = False) -> tuple[int, list[int]]:
-        """
-        Prepares a list of random numbers needed to generate the template value in vectorized form.
-
-        :param genTemplate: Template string used to control text generation
-        :param escapeSpecialMeaning: If ``True``, requires escape on special meaning chars
-        :returns: A tuple with the number of placeholders and a vector of random values upper bounds
-
-        The first element of the tuple is the number of placeholders needed to populate the generated template. The
-        second element is a vector of integer values which determine bounds for random number vector for template
-        generation.
-
-        Each element of the vector will be used to generate a random number between 0 and the element inclusive,
-        which is then used to select words (e.g. from wordlists) for template expansion.
-
-        The `_escapeSpecialMeaning` parameter allows for backwards compatibility with old style syntax while allowing
-        for preferred new style template syntax. Specify as True to force escapes for special meanings,.
-        """
-        retval = []
-
-        escape = False
-        use_value = False
-        template_len = len(genTemplate)
-        num_placeholders = 0
-
-        # in the following code, the construct `(not escape) ^ self._escapeSpecialMeaning` means apply
-        # special meaning if either escape is not true or the option `self._escapeSpecialMeaning` is true.
-        # This corresponds to the logical xor operation
-        for i in range(0, template_len):
-            char = genTemplate[i]
-            following_char = genTemplate[i + 1] if i + 1 < template_len else None
-
-            if char == "\\":
-                escape = True
-            elif use_value and ("0" <= char <= "9"):
-                # val_index = int(char)
-                # retval.append(str(baseValue[val_index]))
-                num_placeholders += 1
-                use_value = False
-            elif (char in self._templateMappings) and (not escape) ^ escapeSpecialMeaning:
-                # handle case for ['a','A','k', 'K', 'x', 'X']
-                bound, _ = self._templateMappings[char]
-                retval.append(bound)
-                num_placeholders += 1
-                escape = False
-            elif (char in self._templateEscapedMappings) and escape:
-                # handle case for ['n', 'N', 'w', 'W']
-                bound, _mappingArr = self._templateEscapedMappings[char][0], self._templateEscapedMappings[char][1]
-                retval.append(bound)
-                num_placeholders += 1
-                escape = False
-            elif char == "v" and escape:
-                escape = False
-                if following_char is not None and ("0" <= following_char <= "9"):
-                    use_value = True
-                else:
-                    num_placeholders += 1
-                    # retval.append(str(baseValue))
-            elif char == "V" and escape:
-                # retval.append(str(baseValue))
-                num_placeholders += 1
-                escape = False
-            else:
-                # retval.append(char)
-                num_placeholders += 1
-                escape = False
-
-        if use_value:
-            # retval.append(str(baseValue))
-            num_placeholders += 1
-
-        return num_placeholders, retval
 
     def _applyTemplateStringsForTemplate(
         self,
