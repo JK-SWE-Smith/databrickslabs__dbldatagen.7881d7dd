@@ -1244,24 +1244,6 @@ class DataGenerator(SerializableToDict):
         new_props = {}
         new_props.update(kwargs)
 
-        # if the column  has the option `random` set to true
-        # then use the instance level random seed
-        # otherwise use the default random seed for the class
-        if datagen_constants.OPTION_RANDOM_SEED in new_props:
-            effective_random_seed = new_props[datagen_constants.OPTION_RANDOM_SEED]
-            new_props.pop(datagen_constants.OPTION_RANDOM_SEED)
-            new_props[datagen_constants.OPTION_RANDOM] = True
-
-            # if random seed has override but randomSeedMethod does not
-            # set it to fixed
-            if datagen_constants.OPTION_RANDOM_SEED_METHOD not in new_props:
-                new_props[datagen_constants.OPTION_RANDOM_SEED_METHOD] = datagen_constants.RANDOM_SEED_FIXED
-
-        elif new_props.get(datagen_constants.OPTION_RANDOM):
-            effective_random_seed = self._instanceRandomSeed
-        else:
-            effective_random_seed = datagen_constants.DEFAULT_RANDOM_SEED
-
         # handle column level override
         if datagen_constants.OPTION_RANDOM_SEED_METHOD in new_props:
             effective_random_seed_method = new_props[datagen_constants.OPTION_RANDOM_SEED_METHOD]
