@@ -1465,7 +1465,7 @@ class DataGenerator(SerializableToDict):
 
         :param columns: list of Spark `DataTypes`
         """
-        return [self._columnSpecsByName[colspec].datatype for colspec in columns]
+        return [self._columnSpecsByName[colspec].datatype for colspec in columns[1:]]
 
     @property
     def columnGenerationSpecs(self) -> list[ColumnGenerationSpec]:
