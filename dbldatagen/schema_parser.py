@@ -285,8 +285,6 @@ class SchemaParser(object):
         """
         assert type_string is not None, "`type_string` must be specified"
 
-        parser = cls.getTypeDefinitionParser()
-
         # generate abstract syntax tree (AST) from parsed definition
         try:
             ast = parser.parseString(type_string)
