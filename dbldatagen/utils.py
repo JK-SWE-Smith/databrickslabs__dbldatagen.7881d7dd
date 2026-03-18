@@ -156,10 +156,6 @@ def topologicalSort(
             deps.difference_update(provided)
             if deps:
                 next_pending.append((name, set(deps)))
-
-                # if dependencies will be satisfied by item emitted in this round, defer output
-                if not deps.difference(gen_provided):
-                    defer_emitted = True
             elif defer_emitted:
                 next_pending.append((name, set(deps)))
             elif name in provided:
@@ -175,12 +171,6 @@ def topologicalSort(
             raise ValueError(f"cyclic or missing dependency detected [{next_pending}]")
 
         pending = next_pending
-
-    if flatten:
-        flattened_list: list[str] = [item for sublist in build_orders for item in sublist]
-        return flattened_list
-    else:
-        return build_orders
 
 
 PATTERN_NAME_EQUALS_VALUE = re.compile(r"(\w+)\s*\=\s*([0-9]+)")
