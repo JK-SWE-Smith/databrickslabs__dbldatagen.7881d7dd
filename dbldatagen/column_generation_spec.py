@@ -687,23 +687,63 @@ class ColumnGenerationSpec(SerializableToDict):
 
         return result
 
-    def _computeAdjustedDateTimeRangeForColumn(self, colType, c_begin, c_end, c_interval, *, c_range, c_unique):
+    def _computeAdjustedDateTimeRangeForColumn(self, colType, c_begin, c_end,
+        c_interval, *, c_range, c_unique):
         """Determine adjusted range for Date or Timestamp data column"""
-        effective_begin, effective_end, effective_interval = None, None, None
-        if c_range is not None and type(c_range) is DateRange:
-            effective_begin = c_range.begin
-            effective_end = c_range.end
-            effective_interval = c_range.interval
-        effective_interval = coalesce_values(effective_interval, c_interval)
-        effective_end = coalesce_values(effective_end, c_end)
-        effective_begin = coalesce_values(effective_begin, c_begin)
-
-        if type(colType) is DateType:
-            result = DateRange.computeDateRange(effective_begin, effective_end, effective_interval, c_unique)
+        import datetime
+    
+        # Handle unique values
+        if c_unique is not None:
+            assert type(c_unique) is int, "unique_values must be integer"
+            assert c_unique >= 1, "if supplied, unique values must be > 0"
+        
+            effective_begin, effective_end, effective_interval = None, None, None
+            if c_range is not None and type(c_range) is DateRange:
+                effective_begin = c_range.begin
+                effective_interval = c_range.interval
+                effective_end = c_range.end
+        
+            effective_begin = coalesce_values(effective_begin, c_begin)
+            effective_interval = coalesce_values(effective_interval, c_interval, datetime.timedelta(days=1))
+            effective_end = coalesce_values(effective_end, c_end)
+        
+            # Compute the end date based on unique values and interval
+            if effective_begin is not None and effective_interval is not None:
+                # Calculate the end date by adding (unique_values - 1) * interval to begin
+                computed_end = effective_begin + (c_unique - 1) * effective_interval
+                result = DateRange(effective_begin, computed_end, effective_interval)
+            elif effective_begin is not None:
+                # If we have begin but no interval, assume daily steps
+                computed_end = effective_begin + datetime.timedelta(days=c_unique - 1)
+                result = DateRange(effective_begin, computed_end, datetime.timedelta(days=1))
+            else:
+                # Default to a range starting from today
+                today = datetime.datetime.now().date()
+                computed_end = today + datetime.timedelta(days=c_unique - 1)
+                result = DateRange(today, computed_end, datetime.timedelta(days=1))
+            
+            if result.end is not None and effective_end is not None and result.end > effective_end:
+                self.logger.warning(
+                    "Computed end for column [%s] of %s is greater than specified end %s",
+                    self.name,
+                    result.end,
+                    effective_end,
+                )
+        elif c_range is not None:
+            result = c_range
+        elif c_begin is not None or c_end is not None:
+            # Use provided begin/end with default interval if not specified
+            effective_begin = coalesce_values(c_begin)
+            effective_end = coalesce_values(c_end)
+            effective_interval = coalesce_values(c_interval, datetime.timedelta(days=1))
+            result = DateRange(effective_begin, effective_end, effective_interval)
         else:
-            result = DateRange.computeTimestampRange(effective_begin, effective_end, effective_interval, c_unique)
-
-        self.logger.debug("Computing adjusted range for column: %s - %s", self.name, result)
+            # Default: start of today, end = now, interval = 1 day
+            today = datetime.datetime.now().date()
+            now = datetime.datetime.now()
+            result = DateRange(today, now, datetime.timedelta(days=1))
+    
+        self.logger.debug("Computing adjusted datetime range for column: %s - %s", self.name, result)
         return result
 
     def _getUniformRandomExpression(self, col_name):
