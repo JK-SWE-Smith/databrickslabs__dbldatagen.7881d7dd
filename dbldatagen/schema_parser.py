@@ -67,116 +67,77 @@ class SchemaParser(object):
         See the package pyparsing for details of how the parser mechanism works
         `https://pypi.org/project/pyparsing/`
         """
-        # define grammar for parsing type definitions of the form "INT", "decimal(10,4)"
-        # and "map<string, string>" etc
-        if cls._type_parser is None:
-            int_keyword = pp.CaselessKeyword("int") ^ pp.CaselessKeyword("integer")
-            int_keyword.setParseAction(lambda s: "int")
-
-            bigint_keyword = pp.CaselessKeyword("bigint") ^ pp.CaselessKeyword("long")
-            bigint_keyword.setParseAction(lambda s: "bigint")
-
-            binary_keyword = pp.CaselessKeyword("binary")
-
-            boolean_keyword = pp.CaselessKeyword("boolean") ^ pp.CaselessKeyword("bool")
-            boolean_keyword.setParseAction(lambda s: "boolean")
-
-            date_keyword = pp.CaselessKeyword("date")
-            double_keyword = pp.CaselessKeyword("double")
-
-            float_keyword = pp.CaselessKeyword("float") ^ pp.CaselessKeyword("real")
-            float_keyword.setParseAction(lambda s: "float")
-
-            smallint_keyword = pp.CaselessKeyword("smallint") ^ pp.CaselessKeyword("short")
-            smallint_keyword.setParseAction(lambda s: "smallint")
-
-            timestamp_keyword = pp.CaselessKeyword("timestamp") ^ pp.CaselessKeyword("datetime")
-            timestamp_keyword.setParseAction(lambda s: "timestamp")
-
-            tinyint_keyword = pp.CaselessKeyword("tinyint") ^ pp.CaselessKeyword("byte")
-            tinyint_keyword.setParseAction(lambda s: "tinyint")
-
-            lbracket = (pp.Literal("(").suppress()).setName("lPar")
-            rbracket = pp.Literal(")").suppress().setName("rPar")
-            comma = pp.Literal(",").suppress().setName("comma")
-            number = pp.Word(pp.nums).setName("number_literal")
-
-            # handle string types of the form "STRING", "char(10)" etc
-            string_keyword = pp.oneOf(["string", "nvarchar", "varchar", "char"], caseless=True, asKeyword=True)
-            string_keyword.setParseAction(lambda s: "string")
-            string_type_expr = string_keyword + pp.Optional(lbracket + number + rbracket)
-
-            # handle decimal types of the form "decimal(10)", "real", "numeric(10,3)"
-            decimal_keyword = pp.MatchFirst(
-                [
-                    pp.CaselessKeyword("decimal"),
-                    pp.CaselessKeyword("dec"),
-                    pp.CaselessKeyword("number"),
-                    pp.CaselessKeyword("numeric"),
-                ]
-            )
-            decimal_keyword.setParseAction(lambda s: "decimal")
-            # first number is precision , default 10; second number is scale, default 0
-            decimal_type_expr = decimal_keyword + pp.Optional(
-                lbracket + number + pp.Optional(comma + number, "0") + rbracket
-            )
-
-            primitive_type_keyword = (
-                int_keyword
-                ^ bigint_keyword
-                ^ binary_keyword
-                ^ boolean_keyword
-                ^ date_keyword
-                ^ float_keyword
-                ^ smallint_keyword
-                ^ timestamp_keyword
-                ^ tinyint_keyword
-                ^ string_type_expr
-                ^ decimal_type_expr
-                ^ double_keyword
-            ).setName("primitive_type_defn")
-
-            # handle more complex type definitions such as struct, map and array
-
-            # declare forward reference to type expression
-            type_expr = pp.Forward()
-
-            l_angle = pp.Literal("<").suppress()
-            r_angle = pp.Literal(">").suppress()
-
-            # handle arrays
-            array_keyword = pp.CaselessKeyword("array")
-            array_expr = array_keyword + pp.Group(l_angle + type_expr + r_angle)
-            array_expr.setName("array_type_expr")
-
-            # handle maps
-            map_keyword = pp.CaselessKeyword("map")
-            map_expr = map_keyword + l_angle + pp.Group(type_expr) + comma + pp.Group(type_expr) + r_angle
-            map_expr.setName("map_type_expr")
-
-            # handle SQL identifiers such as "a14" and "`a test`"
-            ident = pp.Word(pp.alphas, pp.alphanums + "_") | pp.QuotedString(quoteChar="`", escQuote="``")
-
-            colon = pp.Literal(":").suppress()
-
-            # handle structs
-            struct_keyword = pp.CaselessKeyword("struct")
-            struct_expr = (
-                struct_keyword
-                + l_angle
-                + pp.Group(pp.delimitedList(pp.Group(ident + pp.Optional(colon) + pp.Group(type_expr))))
-                + r_angle
-            )
-
-            # try to capture invalid type name for better error reporting
-            invalid_type = pp.Word(pp.alphas, pp.alphanums + "_", asKeyword=True)
-
-            # use left recursion to handle nesting of types
-            type_expr <<= pp.MatchFirst([primitive_type_keyword, array_expr, map_expr, struct_expr, invalid_type])
-
-            type_parser = pp.StringStart() + type_expr + pp.StringEnd()
-            cls._type_parser = type_parser
-        return cls._type_parser
+        # Forward declaration for recursive parsing
+        type_parser = pp.Forward()
+    
+        # Define simple types as keywords
+        string_type = pp.Keyword("string") | pp.Keyword("varchar") | pp.Keyword("char") | pp.Keyword("nvarchar")
+        string_type.setParseAction(lambda s, l, t: ["string"])
+    
+        int_type = pp.Keyword("int") | pp.Keyword("integer")
+        int_type.setParseAction(lambda s, l, t: ["int"])
+    
+        bigint_type = pp.Keyword("bigint") | pp.Keyword("long")
+        bigint_type.setParseAction(lambda s, l, t: ["bigint"])
+    
+        boolean_type = pp.Keyword("boolean") | pp.Keyword("bool")
+        boolean_type.setParseAction(lambda s, l, t: ["boolean"])
+    
+        binary_type = pp.Keyword("binary")
+        binary_type.setParseAction(lambda s, l, t: ["binary"])
+    
+        timestamp_type = pp.Keyword("timestamp") | pp.Keyword("datetime")
+        timestamp_type.setParseAction(lambda s, l, t: ["timestamp"])
+    
+        double_type = pp.Keyword("double")
+        double_type.setParseAction(lambda s, l, t: ["double"])
+    
+        float_type = pp.Keyword("float")
+        float_type.setParseAction(lambda s, l, t: ["float"])
+    
+        date_type = pp.Keyword("date")
+        date_type.setParseAction(lambda s, l, t: ["date"])
+    
+        smallint_type = pp.Keyword("smallint") | pp.Keyword("short")
+        smallint_type.setParseAction(lambda s, l, t: ["smallint"])
+    
+        tinyint_type = pp.Keyword("tinyint") | pp.Keyword("byte")
+        tinyint_type.setParseAction(lambda s, l, t: ["tinyint"])
+    
+        # Decimal type with optional precision and scale
+        decimal_type = pp.Keyword("decimal") | pp.Keyword("number")
+        decimal_type.setParseAction(lambda s, l, t: ["decimal"])
+    
+        decimal_with_params = (pp.Keyword("decimal") | pp.Keyword("number")) + pp.Literal("(").suppress() + pp.Word(pp.nums) + pp.Literal(")").suppress()
+        decimal_with_params.setParseAction(lambda s, l, t: ["decimal", t[1]])
+    
+        decimal_with_scale = (pp.Keyword("decimal") | pp.Keyword("number")) + pp.Literal("(").suppress() + pp.Word(pp.nums) + pp.Literal(",").suppress() + pp.Word(pp.nums) + pp.Literal(")").suppress()
+        decimal_with_scale.setParseAction(lambda s, l, t: ["decimal", t[1], t[2]])
+    
+        # Struct field: name:type
+        struct_field = pp.Word(pp.alphas, pp.alphanums + "_") + pp.Literal(":").suppress() + type_parser
+        struct_field.setParseAction(lambda s, l, t: [t[0], t[1]])
+    
+        # Struct type: struct<field1:type1, field2:type2, ...>
+        struct_type = pp.Keyword("struct") + pp.Literal("<").suppress() + pp.delimitedList(struct_field) + pp.Literal(">").suppress()
+        struct_type.setParseAction(lambda s, l, t: ["struct", t[1]])
+    
+        # Array type: array<type>
+        array_type = pp.Keyword("array") + pp.Literal("<").suppress() + type_parser + pp.Literal(">").suppress()
+        array_type.setParseAction(lambda s, l, t: ["array", t[1]])
+    
+        # Map type: map<type1, type2>
+        map_type = pp.Keyword("map") + pp.Literal("<").suppress() + type_parser + pp.Literal(",").suppress() + type_parser + pp.Literal(">").suppress()
+        map_type.setParseAction(lambda s, l, t: ["map", t[1], t[2]])
+    
+        # Combine all type parsers
+        type_parser << (decimal_with_scale ^ decimal_with_params ^ decimal_type ^ 
+                        struct_type ^ map_type ^ array_type ^
+                        string_type ^ int_type ^ bigint_type ^ boolean_type ^ 
+                        binary_type ^ timestamp_type ^ double_type ^ float_type ^ 
+                        date_type ^ smallint_type ^ tinyint_type)
+    
+        return type_parser
 
     @classmethod
     def _parse_ast(cls, ast):
@@ -196,7 +157,7 @@ class SchemaParser(object):
         elif first_token == "bigint":
             retval = LongType()
         elif first_token == "boolean":
-            retval = BooleanType()
+            pass
         elif first_token == "binary":
             retval = BinaryType()
         elif first_token == "timestamp":
@@ -207,13 +168,13 @@ class SchemaParser(object):
             # note if `decimal(10)` is passed, parser will expand to `decimal(10,0)`
             # so there is no need to handle case here len(ast) == 2
             elif len(ast) == 3:
-                retval = DecimalType(int(ast[1]), int(ast[2]))
+                pass
             else:
                 raise ValueError(f"Cannot parse decimal type {list(ast)}")
         elif first_token == "double":
             retval = DoubleType()
         elif first_token == "float":
-            retval = FloatType()
+            pass
         elif first_token == "date":
             retval = DateType()
         elif first_token == "smallint":
@@ -226,7 +187,6 @@ class SchemaParser(object):
             try:
                 assert len(ast) == 2, "array must have nested type"
                 inner_type = cls._parse_ast(ast[1])
-                retval = ArrayType(inner_type)
             except Exception as e:
                 raise ValueError(f"Could not construct array type definition due to `{e}`") from e
         elif first_token == "map":
@@ -248,7 +208,6 @@ class SchemaParser(object):
                     field_name = field_defn[0]
                     field_type = cls._parse_ast(field_defn[1])
                     fields.append(StructField(field_name, field_type))
-                retval = StructType(fields)
             except Exception as e:
                 raise ValueError(f"Could not construct struct type definition due to `{e}`") from e
         else:
