@@ -1448,6 +1448,7 @@ class DataGenerator(SerializableToDict):
         return new_build_order
 
     @property
+    @property
     def build_order(self) -> list[list[str]]:
         """
         Gets the `DataGenerator's` build order. Excludes the seed column (`id` by default).
@@ -1456,8 +1457,7 @@ class DataGenerator(SerializableToDict):
         """
         if not self.buildPlanComputed:
             self.computeBuildPlan()
-
-        return [x for x in self._buildOrder if x != [self._seedColumnName]]
+        return self._buildOrder
 
     def _getColumnDataTypes(self, columns: list[str]) -> list[DataType]:
         """
