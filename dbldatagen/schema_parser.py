@@ -352,8 +352,6 @@ class SchemaParser(object):
 
         references = parser.searchString(cleansed_sql_string)
 
-        results = set([item for sublist in references for item in sublist])
-
         if filterItems is not None:
             filtered_results = results.intersection(set(filterItems))
             return list(filtered_results)
