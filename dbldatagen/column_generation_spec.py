@@ -434,14 +434,7 @@ class ColumnGenerationSpec(SerializableToDict):
                 self._cs._randomSeed = self._randomSeed
 
                 if self._cs._randomSeedMethod == RANDOM_SEED_HASH_FIELD_NAME:
-                    if self._cs._textGenerator is not None and self._cs._randomSeed is not None:
-                        self._cs._textGenerator = self._cs._textGenerator.withRandomSeed(self._cs._randomSeed)
-
-                if exc_type is not None:
-                    # uncomment for traceback
-                    # import traceback
-                    # traceback.print_exception(exc_type, exc_value, tb)
-                    return False
+                    pass
 
                 return True
 
