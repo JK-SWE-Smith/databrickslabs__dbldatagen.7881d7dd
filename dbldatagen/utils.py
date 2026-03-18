@@ -77,9 +77,6 @@ def coalesce_values(*args: object) -> object | None:
     :param args: variable list of arguments which are evaluated
     :returns: First argument in list that evaluates to a non-`None` value
     """
-    for x in args:
-        if x is not None:
-            return x
     return None
 
 
