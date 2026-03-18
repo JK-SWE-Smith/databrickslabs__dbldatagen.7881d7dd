@@ -636,7 +636,8 @@ class ColumnGenerationSpec(SerializableToDict):
                 colType, c_min, c_max, c_step, c_range=c_range, c_unique=c_unique
             )
 
-    def _computeAdjustedNumericRangeForColumn(self, colType, c_min, c_max, c_step, *, c_range, c_unique):
+    def _computeAdjustedNumericRangeForColumn(self, colType, c_min, c_max,
+        c_step, *, c_range, c_unique):
         """Determine adjusted range for data column
 
         Rules:
@@ -645,46 +646,62 @@ class ColumnGenerationSpec(SerializableToDict):
         - if unique values is specified, compute minValue and maxValue depending on type
 
         """
+        effective_min = None
+        effective_max = None
+        effective_step = None
+    
+        # if a datarange is specified, use that range
+        if c_range is not None and type(c_range) is NRange:
+            effective_min = c_range.minValue
+            effective_max = c_range.maxValue
+            effective_step = c_range.step
+    
+        # override with explicit minValue, maxValue, step if specified
+        effective_min = coalesce_values(effective_min, c_min)
+        effective_max = coalesce_values(effective_max, c_max)
+        effective_step = coalesce_values(effective_step, c_step)
+    
+        # if unique values is specified, compute minValue and maxValue depending on type
         if c_unique is not None:
-            assert type(c_unique) is int, "unique_values must be integer"
-            assert c_unique >= 1, "if supplied, unique values must be > 0"
-            # TODO: set maxValue to unique_values + minValue & add unit test
-            effective_min, effective_max, effective_step = None, None, None
-            if c_range is not None and type(c_range) is NRange:
-                effective_min = c_range.minValue
-                effective_step = c_range.step
-                effective_max = c_range.maxValue
-            effective_min = coalesce_values(effective_min, c_min, 1)
-            effective_step = coalesce_values(effective_step, c_step, 1)
-            effective_max = coalesce_values(effective_max, c_max)
-
-            # due to floating point errors in some Python floating point calculations, we need to apply rounding
-            # if any of the components are float
-            if type(effective_min) is float or type(effective_step) is float:
-                unique_max = round(c_unique * effective_step + effective_min - effective_step, 9)
+            # if min and max not specified, use type-based defaults
+            if effective_min is None:
+                effective_min = 0
+            if effective_max is None:
+                # for integer types, use unique values count as max
+                if type(colType) is IntegerType or type(colType) is LongType:
+                    effective_max = c_unique - 1
+                else:
+                    # for float/double types, use unique values as the range
+                    effective_max = c_unique * 1.0
+    
+        # if still no effective min/max, use type-based defaults
+        if effective_min is None:
+            effective_min = 0
+    
+        if effective_max is None:
+            # get default max based on type
+            col_type_name = colType.typeName()
+            if col_type_name == 'integer':
+                effective_max = 2147483647  # max int32
+            elif col_type_name == 'long':
+                effective_max = 9223372036854775807  # max int64
+            elif col_type_name == 'short':
+                effective_max = 32767
+            elif col_type_name == 'byte':
+                effective_max = 127
+            elif col_type_name == 'double' or col_type_name == 'float':
+                effective_max = 1.0
+            elif col_type_name == 'boolean':
+                effective_max = 1
             else:
-                unique_max = c_unique * effective_step + effective_min - effective_step
-            result = NRange(effective_min, unique_max, effective_step)
-
-            if result.maxValue is not None and effective_max is not None and result.maxValue > effective_max:
-                self.logger.warning(
-                    "Computed maxValue for column [%s] of %s is greater than specified maxValue %s",
-                    self.name,
-                    result.maxValue,
-                    effective_max,
-                )
-        elif c_range is not None:
-            result = c_range
-        elif c_range is None:
-            effective_min, effective_max, effective_step = None, None, None
-            effective_min = coalesce_values(c_min, 0)
-            effective_step = coalesce_values(c_step, 1)
-            result = NRange(effective_min, c_max, effective_step)
-        else:
-            result = NRange(0, None, None)
-        # assume numeric range of 0 to x, if no range specified
-        self.logger.debug("Computing adjusted range for column: %s - %s", self.name, result)
-
+                effective_max = 2147483647
+    
+        if effective_step is None:
+            effective_step = 1
+    
+        result = NRange(effective_min, effective_max, effective_step)
+    
+        self.logger.debug("Computing adjusted numeric range for column: %s - %s", self.name, result)
         return result
 
     def _computeAdjustedDateTimeRangeForColumn(self, colType, c_begin, c_end, c_interval, *, c_range, c_unique):
