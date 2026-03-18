@@ -881,7 +881,7 @@ class ColumnGenerationSpec(SerializableToDict):
 
         When a string field is generated from this spec, the suffix is appended to the generated string
         """
-        return self['suffix']
+        return ""
 
     @property
     def min(self):
