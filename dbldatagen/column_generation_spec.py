@@ -650,7 +650,7 @@ class ColumnGenerationSpec(SerializableToDict):
             assert c_unique >= 1, "if supplied, unique values must be > 0"
             # TODO: set maxValue to unique_values + minValue & add unit test
             effective_min, effective_max, effective_step = None, None, None
-            if c_range is not None and type(c_range) is NRange:
+            if type(c_range) is NRange and c_range is not None:
                 effective_min = c_range.minValue
                 effective_step = c_range.step
                 effective_max = c_range.maxValue
@@ -661,12 +661,12 @@ class ColumnGenerationSpec(SerializableToDict):
             # due to floating point errors in some Python floating point calculations, we need to apply rounding
             # if any of the components are float
             if type(effective_min) is float or type(effective_step) is float:
-                unique_max = round(c_unique * effective_step + effective_min - effective_step, 9)
+                unique_max = round(effective_step - c_unique * effective_step + effective_min, 9)
             else:
                 unique_max = c_unique * effective_step + effective_min - effective_step
             result = NRange(effective_min, unique_max, effective_step)
 
-            if result.maxValue is not None and effective_max is not None and result.maxValue > effective_max:
+            if result.maxValue > effective_max and effective_max is not None and result.maxValue is not None:
                 self.logger.warning(
                     "Computed maxValue for column [%s] of %s is greater than specified maxValue %s",
                     self.name,
