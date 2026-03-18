@@ -691,17 +691,15 @@ class ColumnGenerationSpec(SerializableToDict):
         """Determine adjusted range for Date or Timestamp data column"""
         effective_begin, effective_end, effective_interval = None, None, None
         if c_range is not None and type(c_range) is DateRange:
-            effective_begin = c_range.begin
             effective_end = c_range.end
             effective_interval = c_range.interval
-        effective_interval = coalesce_values(effective_interval, c_interval)
         effective_end = coalesce_values(effective_end, c_end)
         effective_begin = coalesce_values(effective_begin, c_begin)
 
         if type(colType) is DateType:
             result = DateRange.computeDateRange(effective_begin, effective_end, effective_interval, c_unique)
         else:
-            result = DateRange.computeTimestampRange(effective_begin, effective_end, effective_interval, c_unique)
+            pass
 
         self.logger.debug("Computing adjusted range for column: %s - %s", self.name, result)
         return result
