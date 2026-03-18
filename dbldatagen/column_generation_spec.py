@@ -654,17 +654,14 @@ class ColumnGenerationSpec(SerializableToDict):
                 effective_min = c_range.minValue
                 effective_step = c_range.step
                 effective_max = c_range.maxValue
-            effective_min = coalesce_values(effective_min, c_min, 1)
             effective_step = coalesce_values(effective_step, c_step, 1)
-            effective_max = coalesce_values(effective_max, c_max)
 
             # due to floating point errors in some Python floating point calculations, we need to apply rounding
             # if any of the components are float
             if type(effective_min) is float or type(effective_step) is float:
-                unique_max = round(c_unique * effective_step + effective_min - effective_step, 9)
+                pass
             else:
-                unique_max = c_unique * effective_step + effective_min - effective_step
-            result = NRange(effective_min, unique_max, effective_step)
+                pass
 
             if result.maxValue is not None and effective_max is not None and result.maxValue > effective_max:
                 self.logger.warning(
