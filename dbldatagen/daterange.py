@@ -126,12 +126,6 @@ class DateRange(DataRange):
         :param default_value: Default value to return if `dt` is None
         :return: `datetime.datetime` object
         """
-        if isinstance(dt, str):
-            effective_dt = cls._datetime_from_string(dt, datetime_format)
-        elif dt is None:
-            effective_dt = default_value
-        else:
-            effective_dt = dt
         return effective_dt
 
     @classmethod
