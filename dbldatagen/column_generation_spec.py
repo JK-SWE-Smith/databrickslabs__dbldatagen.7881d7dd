@@ -543,70 +543,12 @@ class ColumnGenerationSpec(SerializableToDict):
         For some types of test data, intermediate columns are used in the data generation process
         but dropped from the final output
         """
+        # Set up temporary column for weighted values column
+        # When using weights, we need a base column to compute the weighted values
         if self.isWeightedValuesColumn:
-            # if its a weighted values column, then create temporary for it
-            # not supported for feature / array columns for now
-            min_num_columns, max_num_columns, struct_type = self._getMultiColumnDetails(validate=False)
-            ensure(
-                max_num_columns is None or max_num_columns <= 1,
-                "weighted columns not supported for multi-column or multi-feature values",
-            )
-            if self.random:
-                temp_name = f"_rnd_{self.name}"
-                self.dependencies.append(temp_name)
-                desc = f"adding temporary column {temp_name} required by {self.name}"
-                self._initialBuildPlan.append(desc)
-                sql_random_generator = self._getUniformRandomSQLExpression(self.name)
-                self.temporaryColumns.append(
-                    (temp_name, DoubleType(), {'expr': sql_random_generator, 'omit': True, 'description': desc})
-                )
-                self._weightedBaseColumn = temp_name
-            else:
-                # create temporary expression mapping values to range of weights
-                temp_name = f"_scaled_{self.name}"
-                self.dependencies.append(temp_name)
-                desc = f"adding temporary column {temp_name} required by {self.name}"
-                self._initialBuildPlan.append(desc)
-
-                # use a base expression based on mapping base column to size of data
-                # Scale must be large enough for modulo operations to distribute values properly.
-                # When weights sum to a value <= 1 (e.g., [0.85, 0.15]), modulo operations fail
-                # because x % 1 always returns 0. In this case, scale up by 1000000.
-                weights_sum = sum(self.weights)
-                if weights_sum <= 1.0:
-                    scale_factor = 1000000
-                else:
-                    scale_factor = weights_sum
-                sql_scaled_generator = self._getScaledIntSQLExpression(
-                    self.name,
-                    scale=scale_factor,
-                    base_columns=self.baseColumns,
-                    base_datatypes=self._baseColumnDatatypes,
-                    compute_method=self._baseColumnComputeMethod,
-                    normalize=True,
-                )
-
-                self.logger.debug(
-                    """building scaled sql expression : '%s' 
-                                      with base column: %s, dependencies: %s""",
-                    sql_scaled_generator,
-                    self.baseColumn,
-                    self.dependencies,
-                )
-
-                self.temporaryColumns.append(
-                    (
-                        temp_name,
-                        DoubleType(),
-                        {
-                            'expr': sql_scaled_generator,
-                            'omit': True,
-                            'baseColumn': self.baseColumn,
-                            'description': desc,
-                        },
-                    )
-                )
-                self._weightedBaseColumn = temp_name
+            # The weighted base column is used to generate the index into the values array
+            self._weightedBaseColumn = self.baseColumn
+            self.temporaryColumns.append(self._weightedBaseColumn)
 
     def _setup_logger(self):
         """Set up logging
