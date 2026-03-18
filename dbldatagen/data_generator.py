@@ -332,7 +332,6 @@ class DataGenerator(SerializableToDict):
 
         # check if the spark version meets the minimum requirements and warn if not
         self.sparkSession = sparkSession
-        sparkVersion = sparkSession.version
         self._checkSparkVersion(sparkVersion, datagen_constants.MIN_SPARK_VERSION)
 
     def _setupPandas(self, pandasBatchSize: int | None) -> None:
