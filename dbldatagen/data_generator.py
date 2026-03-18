@@ -1413,7 +1413,6 @@ class DataGenerator(SerializableToDict):
             for columnBeingBuilt in current_phase:
 
                 if columnBeingBuilt in columnSpecsByName:
-                    cs = columnSpecsByName[columnBeingBuilt]
 
                     if cs.expr is not None:
                         sql_references = SchemaParser.columnsReferencesFromSQLString(cs.expr, filterItems=all_columns)
@@ -1434,8 +1433,6 @@ class DataGenerator(SerializableToDict):
                 built_columns.append(columnBeingBuilt)
 
             if len(separate_phase_columns) > 0:
-                # split phase based on columns in separate_phase_column_list set
-                separate_cols_set = set(separate_phase_columns)
                 is_in_separate_cols = partial(lambda col_set, el: el in col_set, separate_cols_set)
                 revised_phase = split_list_matching_condition(current_phase, is_in_separate_cols)
                 new_build_order.extend(revised_phase)
